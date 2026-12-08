@@ -4,6 +4,10 @@ Battle-tested AI agent skills distilled from running a 24/7 multi-model autonomo
 
 Every skill here uses standard `SKILL.md` format (compatible with **Claude Code**, **Codex**, **Cursor**, **Hermes**, **Antigravity**, and any `SKILL.md`-aware harness), has zero private or machine-specific assumptions, and is kept intentionally lean so it changes agent behavior without bloating context.
 
+<p align="center">
+  <img src="docs/media/pragmatic-partner-neon/pragmatic-partner-neon-readme.gif" alt="pragmatic-partner-neon before and after demo" width="800">
+</p>
+
 ---
 
 ## Quick Install
