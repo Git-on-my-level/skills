@@ -1,0 +1,326 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/Git-on-my-level/skills",
+  "skill_count": 17,
+  "categories": [
+    {
+      "id": "partner",
+      "title": "Partner & Alignment",
+      "summary": "Interactive thinking, first-principles reframing, and decisive human-agent collaboration."
+    },
+    {
+      "id": "engineering",
+      "title": "Engineering & Reliability",
+      "summary": "Codebase audits, failure-class sweeps, subsystem convergence, rollout guards, and issue hygiene."
+    },
+    {
+      "id": "agent-ops",
+      "title": "Agent Ops & Meta-Skills",
+      "summary": "Autonomous improvement loops, delegation compounding, quota leverage, and skill catalog hygiene."
+    },
+    {
+      "id": "tools",
+      "title": "Companion Tool Skills",
+      "summary": "Ready-to-use skills pairing agents with standalone open-source CLIs and workflows."
+    }
+  ],
+  "skills": [
+    {
+      "name": "pragmatic-partner-neon",
+      "category": "partner",
+      "path": "skills/partner/pragmatic-partner-neon/SKILL.md",
+      "description": "Decisive, first-principles partner mode for human sessions",
+      "tags": [
+        "communication",
+        "first-principles",
+        "alignment",
+        "decision-making",
+        "interactive"
+      ],
+      "related_skills": [],
+      "lines": 110
+    },
+    {
+      "name": "codebase-audit",
+      "category": "engineering",
+      "path": "skills/engineering/codebase-audit/SKILL.md",
+      "description": "Whole-codebase structural audit, not diff review",
+      "tags": [
+        "codebase-audit",
+        "architecture",
+        "technical-debt",
+        "software-development"
+      ],
+      "related_skills": [
+        "review-swarm",
+        "fix-class-sweep",
+        "subsystem-convergence"
+      ],
+      "lines": 270
+    },
+    {
+      "name": "fix-class-sweep",
+      "category": "engineering",
+      "path": "skills/engineering/fix-class-sweep/SKILL.md",
+      "description": "Cluster repeat fixes by contract; one wholesale remedy",
+      "tags": [
+        "bugs",
+        "failure-classes",
+        "triage",
+        "architecture"
+      ],
+      "related_skills": [
+        "subsystem-convergence",
+        "review-swarm"
+      ],
+      "lines": 51
+    },
+    {
+      "name": "guard-scripts",
+      "category": "engineering",
+      "path": "skills/engineering/guard-scripts/SKILL.md",
+      "description": "Guard script: watcher that trips rollback or fallback",
+      "tags": [
+        "rollouts",
+        "guardrails",
+        "monitoring",
+        "rollback",
+        "reliability"
+      ],
+      "related_skills": [
+        "self-improving-loops"
+      ],
+      "lines": 41
+    },
+    {
+      "name": "issue-forge",
+      "category": "engineering",
+      "path": "skills/engineering/issue-forge/SKILL.md",
+      "description": "Write prescriptive, code-grounded engineering issues",
+      "tags": [
+        "issues",
+        "planning",
+        "code-review",
+        "grounding"
+      ],
+      "related_skills": [
+        "issue-sweep",
+        "subsystem-convergence"
+      ],
+      "lines": 50
+    },
+    {
+      "name": "issue-sweep",
+      "category": "engineering",
+      "path": "skills/engineering/issue-sweep/SKILL.md",
+      "description": "Triage an issue backlog: close, keep or escalate",
+      "tags": [
+        "issues",
+        "triage",
+        "backlog",
+        "github",
+        "forgejo"
+      ],
+      "related_skills": [
+        "review-swarm",
+        "fix-class-sweep"
+      ],
+      "lines": 54
+    },
+    {
+      "name": "review-swarm",
+      "category": "engineering",
+      "path": "skills/engineering/review-swarm/SKILL.md",
+      "description": "Audit a recent merge window with verified reviewers",
+      "tags": [
+        "code-review",
+        "audits",
+        "bugs",
+        "multi-agent"
+      ],
+      "related_skills": [
+        "fix-class-sweep",
+        "issue-forge"
+      ],
+      "lines": 50
+    },
+    {
+      "name": "subsystem-convergence",
+      "category": "engineering",
+      "path": "skills/engineering/subsystem-convergence/SKILL.md",
+      "description": "Converge a repeatedly failing subsystem to one owner",
+      "tags": [
+        "architecture",
+        "ownership",
+        "state-management",
+        "bugs"
+      ],
+      "related_skills": [
+        "fix-class-sweep",
+        "issue-forge"
+      ],
+      "lines": 53
+    },
+    {
+      "name": "compound-ecosystem",
+      "category": "agent-ops",
+      "path": "skills/agent-ops/compound-ecosystem/SKILL.md",
+      "description": "Delegate by model strength and turn agent misses into rules",
+      "tags": [
+        "coordinator",
+        "delegation",
+        "skills",
+        "compounding",
+        "multi-agent"
+      ],
+      "related_skills": [
+        "minimal-skill-authoring",
+        "skill-audit"
+      ],
+      "lines": 78
+    },
+    {
+      "name": "minimal-skill-authoring",
+      "category": "agent-ops",
+      "path": "skills/agent-ops/minimal-skill-authoring/SKILL.md",
+      "description": "Author lean, portable agent skills: critical, reusable only",
+      "tags": [
+        "skills",
+        "writing",
+        "curation",
+        "portability",
+        "token-efficiency"
+      ],
+      "related_skills": [
+        "skill-audit",
+        "compound-ecosystem"
+      ],
+      "lines": 117
+    },
+    {
+      "name": "quota-burn",
+      "category": "agent-ops",
+      "path": "skills/agent-ops/quota-burn/SKILL.md",
+      "description": "Spend expiring model quota on zero-risk read-only work",
+      "tags": [
+        "quota",
+        "optimization",
+        "read-only",
+        "audits",
+        "sweeps"
+      ],
+      "related_skills": [
+        "codebase-audit",
+        "review-swarm"
+      ],
+      "lines": 57
+    },
+    {
+      "name": "self-improving-loops",
+      "category": "agent-ops",
+      "path": "skills/agent-ops/self-improving-loops/SKILL.md",
+      "description": "Cron or standing job meant to improve: loop standard",
+      "tags": [
+        "loops",
+        "cron",
+        "self-improvement",
+        "receipts",
+        "monitoring"
+      ],
+      "related_skills": [
+        "avo-lite",
+        "guard-scripts"
+      ],
+      "lines": 106,
+      "companion_repo": "https://github.com/Git-on-my-level/self-improving-agent-ecosystem"
+    },
+    {
+      "name": "skill-audit",
+      "category": "agent-ops",
+      "path": "skills/agent-ops/skill-audit/SKILL.md",
+      "description": "Audit a skill catalog: spine, routers, JIT leaves",
+      "tags": [
+        "skills",
+        "audit",
+        "curation",
+        "cleanup",
+        "catalog",
+        "token-efficiency"
+      ],
+      "related_skills": [
+        "minimal-skill-authoring",
+        "compound-ecosystem"
+      ],
+      "lines": 85
+    },
+    {
+      "name": "avo-lite",
+      "category": "tools",
+      "path": "skills/tools/avo-lite/SKILL.md",
+      "description": "Evaluator-gated unattended improvement loops (AVO-lite)",
+      "tags": [
+        "autonomous",
+        "optimization",
+        "evaluation",
+        "lineage",
+        "stagnation"
+      ],
+      "related_skills": [
+        "self-improving-loops"
+      ],
+      "lines": 51,
+      "companion_repo": "https://github.com/Git-on-my-level/avo-lite"
+    },
+    {
+      "name": "decision-mill",
+      "category": "tools",
+      "path": "skills/tools/decision-mill/SKILL.md",
+      "description": "Human decides or labels many items fast: decision-mill",
+      "tags": [
+        "human-in-the-loop",
+        "decisions",
+        "labeling",
+        "review-ui"
+      ],
+      "related_skills": [
+        "review-swarm",
+        "issue-sweep"
+      ],
+      "lines": 54,
+      "companion_repo": "https://github.com/Git-on-my-level/decision-mill"
+    },
+    {
+      "name": "page",
+      "category": "tools",
+      "path": "skills/tools/page/SKILL.md",
+      "description": "Page the human's phone: done, failed, blocked, urgent",
+      "tags": [
+        "notifications",
+        "paging",
+        "alerts",
+        "human-in-the-loop"
+      ],
+      "related_skills": [
+        "guard-scripts",
+        "self-improving-loops"
+      ],
+      "lines": 70,
+      "companion_repo": "https://github.com/Git-on-my-level/agent-pager"
+    },
+    {
+      "name": "secret-handoff",
+      "category": "tools",
+      "path": "skills/tools/secret-handoff/SKILL.md",
+      "description": "Share a secret via a one-time zkr link without seeing it",
+      "tags": [
+        "security",
+        "secrets",
+        "zero-knowledge",
+        "handoff"
+      ],
+      "related_skills": [],
+      "lines": 51,
+      "companion_repo": "https://github.com/Git-on-my-level/zk-relay"
+    }
+  ]
+}

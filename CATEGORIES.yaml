@@ -1,0 +1,13 @@
+categories:
+  - id: partner
+    title: Partner & Alignment
+    summary: Interactive thinking, first-principles reframing, and decisive human-agent collaboration.
+  - id: engineering
+    title: Engineering & Reliability
+    summary: Codebase audits, failure-class sweeps, subsystem convergence, rollout guards, and issue hygiene.
+  - id: agent-ops
+    title: Agent Ops & Meta-Skills
+    summary: Autonomous improvement loops, delegation compounding, quota leverage, and skill catalog hygiene.
+  - id: tools
+    title: Companion Tool Skills
+    summary: Ready-to-use skills pairing agents with standalone open-source CLIs and workflows.
