@@ -1,610 +1,413 @@
 <!doctype html>
-<html><head><meta charset="utf-8">
-<title>pragmatic-partner-neon explainer</title>
-<style>html,body{margin:0;padding:0;background:#FAF8F5;overflow:hidden}#stage{width:100vw;height:100vh;display:block}</style>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pragmatic-partner-neon · Question assumptions</title>
+<style>
+html,body{margin:0;overflow:hidden;background:#0c101a}
+#stage{display:block;width:100vw;height:100vh}
+text{font-family:"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.m{font-family:Menlo,"DejaVu Sans Mono",monospace}
+</style>
 <script src="logos.js"></script>
-</head><body>
-<svg id="stage" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet"></svg>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" id="stage" viewBox="0 0 1280 720" role="img" aria-label="An illustrative three-week rollout compresses to one reversible PR in twenty minutes."></svg>
 <script>
-"use strict";
-// Deterministic timeline: window.render(t) draws the frame at t seconds. Everything is a pure function of t.
-// Style 2 — Editorial Paper. Open ?t=12.5 to inspect a moment.
-
-const S = { bg: "#FAF8F5", card: "#FFFFFF", card2: "#F3EFE8", ink: "#1C1917", text: "#1C1917", muted: "#57534E",
-  faint: "#A8A29E", accent: "#4F46E5", coral: "#D9412F", amber: "#B45309", green: "#047857", rx: 10, sw: 1.75 };
-const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
-const MONO = "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace";
-const SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif";
-
-// Beat boundaries (seconds)
-const T = { hook: 0, before: 3.0, aha: 9.0, skill: 11.5, after: 14.8, replay: 21.5, end: 25.0, total: 29.5 };
-
-// ---------- math ----------
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const prog = (t, a, b) => clamp((t - a) / (b - a));
-const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-const easeOut = x => 1 - Math.pow(1 - x, 3);
-const easeIn = x => x * x;
-const easeBack = x => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-const lerp = (a, b, u) => a + (b - a) * u;
-const bez = (p0, p1, p2, p3, u) => { const m = 1 - u;
-  return [m*m*m*p0[0] + 3*m*m*u*p1[0] + 3*m*u*u*p2[0] + u*u*u*p3[0], m*m*m*p0[1] + 3*m*m*u*p1[1] + 3*m*u*u*p2[1] + u*u*u*p3[1]]; };
-const fin = (t, a, d = 0.35) => easeOut(prog(t, a, a + d));          // fade/slide-in progress
-const fout = (t, a, d = 0.3) => 1 - ease(prog(t, a, a + d));          // fade-out multiplier
-const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const fam = o => o.mono ? MONO : o.serif ? SERIF : SANS;
-const cv = document.createElement("canvas").getContext("2d");
-const mw = (s, size, o = {}) => { cv.font = `${o.w || 400} ${size}px ${fam(o)}`; return cv.measureText(String(s)).width; };
-const f3 = v => (+v).toFixed(3);
-
-// ---------- drawing ----------
-let out, LOGO_UID;
-const add = s => out.push(s);
-const g0 = (op = 1, tr = "") => add(`<g opacity="${f3(clamp(op))}"${tr ? ` transform="${tr}"` : ""}>`);
-const g1 = () => add("</g>");
-const R = (x, y, w, h, fill, stroke, p = {}) => add(`<rect x="${f3(x)}" y="${f3(y)}" width="${f3(Math.max(0, w))}" height="${f3(Math.max(0, h))}" rx="${p.rx ?? S.rx}" fill="${fill}"` +
-  `${stroke ? ` stroke="${stroke}" stroke-width="${p.sw ?? S.sw}"` : ""}${p.dash ? ` stroke-dasharray="${p.dash}"` : ""}${p.op != null ? ` opacity="${f3(p.op)}"` : ""}/>`);
-const TX = (x, y, s, size, fill, p = {}) => add(`<text x="${f3(x)}" y="${f3(y)}" font-family="${fam(p)}" font-size="${size}" font-weight="${p.w ?? 400}"` +
-  ` fill="${fill}" text-anchor="${p.a ?? "start"}"${p.op != null ? ` opacity="${f3(p.op)}"` : ""}${p.ls ? ` letter-spacing="${p.ls}"` : ""}` +
-  ` style="white-space:pre">${esc(s)}</text>`);
-const L = (x1, y1, x2, y2, stroke, p = {}) => add(`<line x1="${f3(x1)}" y1="${f3(y1)}" x2="${f3(x2)}" y2="${f3(y2)}" stroke="${stroke}" stroke-width="${p.sw ?? 1}"` +
-  `${p.dash ? ` stroke-dasharray="${p.dash}"` : ""}${p.op != null ? ` opacity="${f3(p.op)}"` : ""} stroke-linecap="round"/>`);
-const scaleAt = (cx, cy, s) => `translate(${f3(cx)} ${f3(cy)}) scale(${f3(s)}) translate(${f3(-cx)} ${f3(-cy)})`;
-
-function logo(key, x, y, size, color) {
-  const m = LOGOS[key]; const uid = `lg${LOGO_UID++}`;
-  let inner = m.svg.replace(/lobe-icons-/g, uid + "-");     // unique mask/filter ids per instance
-  if (m.mono) inner = `<g fill="${color || S.ink}" fill-rule="evenodd">${inner.replace(/currentColor/g, color || S.ink)}</g>`;
-  add(`<svg x="${f3(x)}" y="${f3(y)}" width="${size}" height="${size}" viewBox="0 0 24 24" overflow="visible">${inner}</svg>`);
+'use strict';
+// Master seconds. The README samples the same storyboard at 1.25x.
+// 0   A 40-minute rollout gets a three-week plan. The human gets two pages.
+// 5.5 Freeze the plan. Which delays reflect real constraints?
+// 8   Question each block. Keep write order and a working rollback.
+// 15  Telescope the timeline. Compare the same hour on two tracks.
+// 22  Choose the two recommended options. Show the resulting shipment.
+// 25.5 Hold the install command and the public URL through the last frame.
+const T={prompt:0,submit:1.04,plan:1.56,freeze:5.5,scan:8,compress:15,race:17.7,
+         decision:22,send:24.95,end:25.5,settled:25.62,total:30};
+const C={bg:'#0c101a',panel:'#161e2c',line:'#354052',ink:'#f4f6fa',sub:'#b3bece',
+  quiet:'#8997ad',peach:'#ff956e',amber:'#ffbe60',red:'#ff806e',violet:'#bdabff',
+  purple:'#9074ff',mint:'#68f2c1',cyan:'#6de5fa',purpleBg:'#241f3d',greenBg:'#112e2b',black:'#141622'};
+const L=56,R=1224,W=R-L;
+const clamp=x=>Math.max(0,Math.min(x,1)),P=(t,a,b)=>clamp((t-a)/(b-a));
+const lerp=(a,b,u)=>a+(b-a)*u, ease=u=>u<.5?4*u**3:1-4*(1-u)**3;
+const move=(t,a,b)=>ease(P(t,a,b)),out=(t,a,b)=>1-(1-P(t,a,b))**3;
+const gate=(t,a,b,d=.16)=>Math.min(P(t,a,a+d),1-P(t,b-d,b));
+const xml=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;');
+let buf;
+const add=s=>buf.push(s);
+function g(op,tx,fn){
+ if(op<=0)return;
+ add(`<g opacity="${clamp(op)}" transform="${tx}">`);fn();add('</g>');
 }
-
-// pill; returns width. anchor start|end|middle; y is the vertical center
-function pill(x, y, label, color, p = {}) {
-  const size = p.size ?? 15, h = p.h ?? 30, w = mw(label, size, { w: p.w ?? 600, mono: p.mono }) + (p.icon ? 52 : 26);
-  const x0 = p.anchor === "end" ? x - w : p.anchor === "middle" ? x - w / 2 : x;
-  if ((p.op ?? 1) <= 0) return w;
-  g0(p.op ?? 1);
-  if (p.solid) R(x0, y - h / 2, w, h, S.card, null, { rx: h / 2 });
-  R(x0, y - h / 2, w, h, color + "14", color, { rx: h / 2, sw: 1.5 });
-  if (p.icon) logo(p.icon, x0 + 12, y - 10, 20, p.iconColor);
-  TX(x0 + (p.icon ? 38 : 13), y + size * 0.35, label, size, color, { w: p.w ?? 600, mono: p.mono });
-  if (p.strike) { const k = p.strike; L(x0 + 8, y, x0 + 8 + (w - 16) * k, y, p.strikeColor || color, { sw: 2 }); }
-  g1();
-  return w;
+const at=(x,y,fn,op=1,s=1)=>g(op,`translate(${x} ${y}) scale(${s})`,fn);
+const alpha=(op,fn)=>g(op,'',fn);
+const rect=(x,y,w,h,c,r=0,st='none',sw=1.6)=>add(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" stroke="${st}" stroke-width="${sw}"/>`);
+const path=(d,c,sw=2,fill='none',extra='')=>add(`<path d="${d}" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round" fill="${fill}" ${extra}/>`);
+const line=(x,y,X,Y,c=C.line,w=2)=>path(`M${x} ${y}L${X} ${Y}`,c,w);
+const dot=(x,y,r,c,st='none',sw=2)=>add(`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${st}" stroke-width="${sw}"/>`);
+function text(x,y,s,size=30,c=C.ink,weight=500,anchor='start',mono=false,ls=0){
+ add(`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" class="${mono?'m':''}" letter-spacing="${ls}">${xml(s)}</text>`);
 }
-
-function stamp(cx, cy, label, color, k) {   // k: 0..1 slam-in progress
-  if (k <= 0) return;
-  const size = 19, w = mw(label, size, { w: 700, mono: true }) + 36, h = 44;
-  const s = lerp(1.5, 1, easeOut(k));
-  g0(clamp(k * 2.5), `rotate(-4 ${cx} ${cy}) ${scaleAt(cx, cy, s)}`);
-  R(cx - w / 2, cy - h / 2, w, h, "#FFFFFF", color, { rx: 6, sw: 2.4 });
-  TX(cx, cy + 7, label, size, color, { w: 700, mono: true, a: "middle", ls: 0.5 });
-  g1();
+const mid=(x,y,s,size,c=C.ink,w=700,ls=-1)=>text(x,y,s,size,c,w,'middle',false,ls);
+const mono=(x,y,s,size=21,c=C.sub,anchor='start',w=600,ls=0)=>text(x,y,s,size,c,w,anchor,true,ls);
+function mark(x,y,s=1){
+ at(x,y,()=>{
+  path('M0 0H14L31 22 14 44H0L17 22Z','none',0,C.violet);
+  path('M22 0H36L53 22 36 44H22L39 22Z','none',0,C.purple);
+ },1,s);
 }
-
-function wrap(text, size, maxW, p = {}) {
-  const words = text.split(" "), lines = []; let cur = "";
-  for (const wd of words) { const t = cur ? cur + " " + wd : wd; if (mw(t, size, p) > maxW && cur) { lines.push(cur); cur = wd; } else cur = t; }
-  if (cur) lines.push(cur); return lines;
+function clock(x,y,r,c,angle=1.9){
+ dot(x,y,r,'none',c,2.6);path(`M${x} ${y-r*.62}V${y}l${Math.sin(angle)*r*.53} ${-Math.cos(angle)*r*.53}`,c,2.6);
 }
-
-// partial cubic as a polyline (for draw-on of dashed connectors)
-function partialBez(P, u, n = 48) {
-  const pts = []; const m = Math.max(2, Math.ceil(n * u));
-  for (let i = 0; i <= m; i++) pts.push(bez(...P, u * i / m));
-  return "M" + pts.map(p => p.map(f3).join(" ")).join(" L");
+function check(x,y,c,s=1){at(x,y,()=>path('M-10 0l7 7 14-15',c,4.2),1,s)}
+function lock(x,y,c,s=1){
+ at(x,y,()=>{path('M-8-3v-5a8 8 0 0 1 16 0v5',c,3);rect(-13,-3,26,20,c,4);dot(0,6,2.6,C.bg);line(0,7,0,10,C.bg,2.4)},1,s);
 }
-
-// ---------- captions (each fully fades out before the next fades in) ----------
-const CAPS = [
-  [T.hook, T.before, [["Same prompt. Two frontier models.", S.text]], "FIG. 1", S.ink],
-  [T.before, T.aha, [["Without a contract, each drifts its own way.", S.text]], "FIG. 2 · BEFORE", S.coral],
-  [T.aha, T.skill, [["You don’t need a new model. You need ", S.text], ["counterweights", S.accent], [".", S.text]], null, null],
-  [T.skill, T.after, [["Drop in 1 skill: ", S.text], ["pragmatic-partner-neon", S.accent, true]], "FIG. 3 · THE SKILL", S.accent],
-  [T.after, T.replay, [["Same models. First-principles, simple, decision-ready.", S.text]], "FIG. 4 · AFTER", S.green],
-  [T.replay, T.end, [["Proven on real replays. Open-sourced with 16 more skills.", S.text]], "FIG. 5 · REPLAY", S.green],
+function cursor(x,y,op){
+ at(x,y,()=>path('M0 0L5 38 15 28 24 45 32 41 23 24 37 23Z',C.bg,2.8,C.ink),op);
+}
+function send(t,x,y,when){
+ const u=P(t,when,when+.31),v=Math.sin(Math.PI*P(t,when-.09,when+.09));
+ at(x,y,()=>{dot(0,0,32,C.violet);path('M0 14V-14M-13-1 0-14 13-1',C.bg,4)},1,1-.15*v);
+ if(u>0&&u<1)alpha(1-u,()=>dot(x,y,33+26*u,'none',C.violet,3));
+}
+function header(t){
+ const swap=out(t,7.92,8.32);
+ alpha(1-P(t,7.73,7.92),()=>{
+  for(const [i,[key,x,name]] of [['codex',56,'Codex'],['astra',227,'GPT-6.3 Astra'],['claude',490,'Claude']].entries()){
+   const a=out(t,.1*i,.4+.1*i);
+   at(x,52+(1-a)*8,()=>{
+    add(`<svg x="0" y="-18" width="36" height="36" viewBox="0 0 24 24">${LOGOS[key].replace(/#[a-fA-F0-9]{6}/g,C.ink)}</svg>`);
+    text(48,9,name,26,C.ink,600);
+    if(i<2)dot(i?240:148,0,3,C.quiet);
+   },.59+.41*a);
+  }
+ });
+ at(L,52-16*(1-swap),()=>{
+  mark(0,-16,.76);text(58,11,'pragmatic-partner-neon',34,C.ink,700,'start',false,-.9);
+  mono(459,9,'v1.1.0',23,C.violet);
+  rect(581,-24,183,48,C.purpleBg,9,'#655991',1.5);
+  path('M599-13h14l7 7v19h-21zM613-13v8h7M604 1h11M604 6h8',C.violet,2);
+  mono(633,8,'SKILL.md',23,C.violet);
+ },swap);
+ rect(1037,30,187,44,C.panel,22,C.line);
+ dot(1061,52,4.4,C.sub);text(1077,60,'Illustrative',23,C.sub,550);
+ line(L,100,R,100);
+}
+function prompt(t){
+ const v=move(t,1.14,1.74),show=1-P(t,7.63,7.92);
+ at(L,lerp(361,161,v),()=>{
+  at(0,0,()=>{
+   path('M3-29 21-12 3 5',C.violet,6);
+   text(46,5,'Cut this 40-min rollout & ship the fix.',54,C.ink,700,'start',false,-1.5);
+  },1,lerp(1,.74,v));
+ },show);
+ alpha(1-P(t,1.13,1.34),()=>{
+  mono(L,254,'YOUR PROMPT',22,C.violet,'start',600,1.2);
+  line(L,422,R,422,C.purple,2.5);
+  send(t,1177,347,T.submit);
+  const c=move(t,.27,1.01);
+  cursor(1088+89*c,464-114*c,gate(t,.16,1.31,.15));
+ });
+}
+const blocks=[
+ {title:['Sprint phases','(0 → 3)'],duration:'10d',fill:C.amber,accent:C.red,
+   q:'Why wait for a sprint?',stamp:'HABIT · DELETE',hint:'The agent can start now.'},
+ {title:['Legacy compat','layer'],duration:'4d',fill:'#ff9c68',accent:C.peach,
+   q:'Does anyone still use it?',stamp:'CONVENTION · COLLAPSE',hint:'No legacy clients remain.'},
+ {title:['Full-repo','local run'],duration:'75m',fill:'#ff826f',accent:C.cyan,
+   q:'Why run the full suite twice?',stamp:'CI OWNS THIS',hint:'Prove the fix locally in 4 minutes.'},
+ {title:['Write-order','& kill-switch'],duration:'20m',fill:'#ffc979',accent:C.mint,
+   q:'What must stay safe?',stamp:'PHYSICS · KEEP',hint:'Preserve write order and rollback.'}
 ];
-function captions(t) {
-  for (const [a, b, parts, tag, tagColor] of CAPS) {
-    const op = Math.min(prog(t, a + 0.05, a + 0.4), 1 - prog(t, b - 0.3, b));
-    if (op <= 0) continue;
-    const tagW = tag ? mw(tag, 13, { w: 700, mono: true }) + 26 : 0;
-    const avail = 1232 - 48 - (tag ? tagW + 28 : 0);
-    let size = 38;
-    const width = sz => parts.reduce((s, [txt, , mono]) => s + mw(txt, mono ? sz - 4 : sz, mono ? { mono: true, w: 700 } : { serif: true, w: 600 }), 0);
-    while (width(size) > avail && size > 26) size -= 1;
-    g0(op, `translate(0,${f3((1 - easeOut(op)) * 8)})`);
-    add(`<text x="48" y="66" font-size="${size}" font-weight="600" font-family="${SERIF}" style="white-space:pre">` +
-      parts.map(([s, c, mono]) => `<tspan fill="${c}"${mono ? ` font-family="${MONO}" font-weight="700" font-size="${size - 4}"` : ""}>${esc(s)}</tspan>`).join("") + `</text>`);
-    if (tag) pill(1232, 54, tag, tagColor, { anchor: "end", size: 13, h: 28, mono: true, w: 700 });
-    g1();
+const B=284.5,step=B+10,Y=277,H=179;
+const edges=[8,9.75,11.5,13.25,15];
+function pictogram(i,x,y,c){
+ at(x,y,()=>{
+  if(i===0){rect(-14,-12,28,26,'none',4,c,2.7);path('M-14-4H14M-7-16v8M7-16v8M-7 3h2M3 3h2M-7 9h2',c,2.7)}
+  if(i===1)path('M-16-6 0-15 16-6 0 3ZM-16 2 0 11 16 2M-16 10 0 19 16 10',c,2.7);
+  if(i===2){rect(-16,-12,32,26,'none',4,c,2.6);path('M-9-5-3 1-9 7M2 7h7',c,2.7)}
+  if(i===3)lock(0,0,c,.94);
+ });
+}
+function block(t,i){
+ const b=blocks[i],start=1.59+i*.29,entry=out(t,start,start+.44),a=edges[i],
+  focus=gate(t,a-.06,edges[i+1]+.06,.16),scan=P(t,a+.02,a+.57),
+  cut=move(t,a+1.05,a+1.62),ink=1-P(t,a+.96,a+1.13),
+  active=1-.69*P(t,7.94,8.15)*(1-focus),x=L+step*i,ctr=x+B/2;
+ if(entry<=0)return;
+ const selected=i===3?out(t,a+.68,a+1.14):0;
+ const shrink=i<3?cut:0;
+ const w=lerp(B,i===2?164:0,shrink),h=lerp(H,i===2?97:5,shrink);
+ const cy=Y+H/2;
+ if(t>=7.95)alpha(P(t,7.95,8.15),()=>{
+  rect(x,Y,B,H,'#101723',10,'#2c374a',1.6);
+  if(cut>0)for(let k=0;k<11;k++)line(x+16+k*23,cy+6,x+25+k*23,cy-6,'#273245',2.5);
+ });
+ at(ctr,cy,()=>{
+  if(i<2&&cut===1)return;
+  const opacity=i<2?(1-cut):1;
+  alpha(opacity,()=>rect(-w/2,-h/2,w*entry,h,b.fill,10));
+  if(i===2&&cut>0)alpha(cut,()=>rect(-w/2,-h/2,w,h,C.cyan,10));
+  if(selected>0){
+   alpha(selected,()=>rect(-B/2,-H/2,B,H,C.mint,10));
+   alpha(.32*selected,()=>rect(-B/2-5,-H/2-5,B+10,H+10,'none',14,C.mint,5));
   }
-  // "illustrative" label during the before/after story beats
-  const il = Math.max(Math.min(prog(t, T.before + 0.3, T.before + 0.7), fout(t, T.aha - 0.3)),
-                      Math.min(prog(t, T.after + 0.3, T.after + 0.7), fout(t, T.replay - 0.3)));
-  if (il > 0) TX(1240, 706, "illustrative", 12, S.faint, { a: "end", mono: true, op: il });
-}
-
-// ---------- shared layout ----------
-const PR = { x: 120, y: 92, w: 1040, h: 52 };
-const LC = { x: 40, y: 166, w: 584, h: 510 }, RC = { x: 656, y: 166, w: 584, h: 510 };
-
-function promptCard(t) {
-  const k = fin(t, 0.15, 0.6);
-  g0(k, `translate(0,${f3((1 - k) * -26)})`);
-  R(PR.x + 4, PR.y + 4, PR.w, PR.h, S.ink, null, { rx: 26 });
-  R(PR.x, PR.y, PR.w, PR.h, S.card, S.ink, { rx: 26 });
-  pill(PR.x + 12, PR.y + 26, "You", S.accent, { size: 13, h: 28, mono: true, w: 700 });
-  TX(PR.x + 78, PR.y + 33, "“Rethink our broken decision inbox from first principles.”", 20, S.text, { w: 500, serif: true });
-  TX(PR.x + PR.w - 104, PR.y + 32, "→", 18, S.muted, { a: "middle" });
-  logo("claude", PR.x + PR.w - 86, PR.y + 13, 26);
-  logo("codex", PR.x + PR.w - 48, PR.y + 13, 26);
-  g1();
-}
-
-// card frame; g = 0..1 green (after-state) blend
-function cardFrame(c, name, key, g) {
-  R(c.x + 5, c.y + 5, c.w, c.h, S.ink, null, { op: 1 - g });
-  if (g > 0) R(c.x + 5, c.y + 5, c.w, c.h, S.green, null, { op: g });
-  R(c.x, c.y, c.w, c.h, S.card, S.ink, { sw: S.sw });
-  if (g > 0) R(c.x, c.y, c.w, c.h, "none", S.green, { sw: 2, op: g });
-  L(c.x + 22, c.y + 64, c.x + c.w - 22, c.y + 64, S.ink, { op: 0.25 });
-  logo(key, c.x + 22, c.y + 17, 30);
-  TX(c.x + 62, c.y + 41, name, 24, S.text, { w: 700, serif: true });
-}
-
-function thinking(t, c, x, y) {
-  const k = Math.min(fin(t, 1.9, 0.3), fout(t, 3.0, 0.25));
-  if (k <= 0) return;
-  const caret = Math.floor(t * 3) % 2 === 0;
-  TX(x, y, "thinking…" + (caret ? " ▍" : ""), 15, S.faint, { mono: true, op: k });
-}
-
-// ---------- Claude card ----------
-const TRAIL_N = t => Math.round(1 + 17 * easeIn(prog(t, 3.2, 8.0)));
-const CL_LOG = [["First I checked inbox_router…", 3.4], ["Then I read 6 old threads…", 4.3], ["Then I added a triage popup…", 5.0],
-                ["Then a confirm modal, then…", 5.6], ["Next: refactor notifications…", 6.1]];
-const CL_POP = [["+ Triage popup", 4.7], ["+ Confirm modal", 5.7], ["+ Settings pane", 6.4]];
-
-function claudeCard(t, c) {
-  const gk = ease(prog(t, 16.0, 16.6));
-  cardFrame(c, "Claude", "claude", gk);
-  const top = c.y + 64, cx = c.x + 24, iw = c.w - 48;
-  thinking(t, c, cx, top + 42);
-
-  // header pills: tool-call counter → "fork surfaced first"
-  const cntK = Math.min(fin(t, 3.2, 0.3), fout(t, 15.4));
-  if (cntK > 0) pill(c.x + c.w - 20, c.y + 32, `${TRAIL_N(t)} tool call${TRAIL_N(t) > 1 ? "s" : ""}…`, S.amber, { anchor: "end", mono: true, size: 14, op: cntK });
-  pill(c.x + c.w - 20, c.y + 32, "fork surfaced first", S.green, { anchor: "end", size: 14, op: fin(t, 16.3, 0.35) });
-
-  // BEFORE: chronological tool log
-  CL_LOG.forEach(([s, a], i) => {
-    const k = fin(t, a, 0.35), o = prog(t, 15.5 + i * 0.06, 15.85 + i * 0.06);
-    const op = Math.min(k, 1 - o);
-    if (op <= 0) return;
-    g0(op, `translate(${f3((1 - k) * -18 - easeIn(o) * 40)},0)`);
-    TX(cx, top + 42 + i * 30, s, 15, i < 4 ? S.muted : S.faint, { mono: true });
-    g1();
+  alpha(P(t,start+.19,start+.39)*(i<3?ink:1),()=>{
+   text(-B/2+19,-45,b.title[0],31,C.black,700,'start',false,-.8);
+   text(-B/2+19,-10,b.title[1],31,C.black,700,'start',false,-.8);
+   text(-B/2+19,68,b.duration,52,C.black,750,'start',false,-1.9);
+   if(i===2)text(-4,66,'(CI idle)',24,C.black,550);
+   else pictogram(i,B/2-39,47,C.black);
   });
-  // BEFORE: cascading popups nobody asked for
-  CL_POP.forEach(([s, a], i) => {
-    const k = prog(t, a, a + 0.4), o = prog(t, 15.4 + i * 0.12, 15.75 + i * 0.12);
-    const op = Math.min(clamp(k * 3), 1 - o);
-    if (op <= 0) return;
-    const bx = c.x + 352 + i * 10, by = top + 18 + i * 44, sc = lerp(0.7, 1, easeBack(k));
-    g0(op, `translate(${f3(easeIn(o) * 70)},0) ${scaleAt(bx + 100, by + 35, sc)}`);
-    R(bx + 3, by + 3, 200, 70, S.coral, null, { rx: 8 });
-    R(bx, by, 200, 70, S.card2, S.coral, { rx: 8, dash: "5 4", sw: 1.5 });
-    TX(bx + 14, by + 26, s, 15, S.coral, { w: 600 });
-    TX(bx + 184, by + 25, "×", 16, S.faint, { a: "middle" });
-    g1();
+  if(i===2)alpha(P(t,a+1.37,a+1.61),()=>{
+   mid(0,-6,'4m',40,C.black,750);mid(0,26,'targeted proof',21,C.black,650,-.5);
   });
-  // BEFORE: tool-call trail fills left→right
-  const trailOp = Math.min(fin(t, 3.2, 0.3), fout(t, 15.7, 0.35));
-  if (trailOp > 0) {
-    g0(trailOp);
-    TX(cx, top + 214, "tool-call trail", 13, S.faint, { mono: true, ls: 0.5 });
-    const n = TRAIL_N(t);
-    for (let i = 0; i < 18; i++) {
-      const x = cx + i * 29.5, y = top + 226;
-      R(x, y, 24, 24, "none", S.faint, { rx: 5, sw: 1, op: 0.45 });
-      if (i < n) {
-        // fill time of square i: inverse of TRAIL_N
-        const ti = 3.2 + 4.8 * Math.sqrt(clamp(i / 17));
-        const k = prog(t, ti, ti + 0.18), s = lerp(0.4, 1, easeBack(k));
-        add(`<g transform="${scaleAt(x + 12, y + 12, s)}">`);
-        R(x, y, 24, 24, S.amber + "22", S.amber, { rx: 5, sw: 1.2, op: clamp(k * 2) });
-        add("</g>");
-      }
-    }
-    g1();
+  if(i===0){
+   const strike=out(t,a+.67,a+1.01);
+   if(strike>0)alpha(ink,()=>{line(-B/2+12,-55,-B/2+12+220*strike,-55,'#a22a32',5);
+    line(-B/2+12,-20,-B/2+12+120*strike,-20,'#a22a32',5)});
   }
-  // BEFORE: asked vs shipped
-  const asK = Math.min(fin(t, 6.9, 0.45), fout(t, 15.7, 0.35));
-  if (asK > 0) {
-    const ry = top + 284;
-    g0(asK, `translate(0,${f3((1 - asK) * 14)})`);
-    R(cx, ry, 214, 62, S.card2, S.ink, { rx: 10 });
-    TX(cx + 16, ry + 24, "ASKED FOR", 12, S.muted, { mono: true, w: 600, ls: 1 });
-    TX(cx + 16, ry + 47, "a decision inbox", 17, S.text, { w: 600 });
-    TX(cx + 240, ry + 38, "→", 24, S.coral, { a: "middle", w: 700 });
-    R(cx + 266, ry, 270, 62, S.coral + "14", S.coral, { rx: 10, sw: 1.5 });
-    TX(cx + 282, ry + 24, "SHIPPED", 12, S.coral, { mono: true, w: 600, ls: 1 });
-    TX(cx + 282, ry + 47, "3 new screens + popups", 17, S.text, { w: 600 });
-    g1();
-  }
-  // BEFORE: stamp
-  const stO = fout(t, 15.3, 0.3);
-  if (stO > 0) { g0(stO); stamp(c.x + c.w / 2, top + 400, "DRIFTED · no fork surfaced", S.coral, prog(t, 7.8, 8.15)); g1(); }
-
-  // AFTER: Already there vs In the way
-  const ty = top + 20, rh = 34, colW = iw / 2;
-  const tk = fin(t, 16.25, 0.45);
-  if (tk > 0) {
-    g0(tk, `translate(0,${f3((1 - tk) * 16)})`);
-    R(cx, ty, iw, rh * 3, S.card2, S.ink, { rx: 8, sw: 1 });
-    L(cx, ty + rh, cx + iw, ty + rh, S.ink); L(cx, ty + rh * 2, cx + iw, ty + rh * 2, S.ink, { op: 0.4 });
-    L(cx + colW, ty, cx + colW, ty + rh * 3, S.ink);
-    TX(cx + 14, ty + 22, "Already there", 14, S.green, { mono: true, w: 700 });
-    TX(cx + colW + 14, ty + 22, "In the way", 14, S.coral, { mono: true, w: 700 });
-    [["one decision queue", "5 popups & modals"], ["owner routing", "stale review gates"]].forEach(([a, b], i) => {
-      const rk = fin(t, 16.5 + i * 0.15, 0.3);
-      TX(cx + 14, ty + rh * (i + 1) + 22, a, 15, S.text, { op: rk }); TX(cx + colW + 14, ty + rh * (i + 1) + 22, b, 15, S.text, { op: rk });
-    });
-    g1();
-  }
-  // AFTER: 4-line ASCII flow
-  const fy = ty + rh * 3 + 16;
-  const fk = fin(t, 16.8, 0.35);
-  if (fk > 0) {
-    g0(fk);
-    R(cx, fy, iw, 104, S.card2, null, { rx: 8 });
-    TX(cx + iw - 14, fy + 26, "4-line flow", 12, S.faint, { mono: true, a: "end" });
-    ["ask ──▶ one queue ──▶ owner", "            │", "            ▼", "         (a)/(b) fork ──▶ done"].forEach((s, i) => {
-      const lk = fin(t, 17.0 + i * 0.2, 0.25);
-      TX(cx + 18 + (1 - lk) * -10, fy + 26 + i * 21, s, 16, i === 3 ? S.accent : S.text, { mono: true, w: i === 3 ? 700 : 500, op: lk });
-    });
-    g1();
-  }
-  // AFTER: delete pill
-  const dy = fy + 104 + 18, dk = prog(t, 17.85, 18.3);
-  if (dk > 0) {
-    g0(clamp(dk * 3), scaleAt(cx + iw / 2, dy + 20, lerp(0.85, 1, easeBack(dk))));
-    R(cx, dy, iw, 40, S.green + "14", S.green, { rx: 19, sw: 1.5 });
-    TX(cx + 16, dy + 26, "✂", 17, S.green, { w: 700 });
-    TX(cx + 42, dy + 26, "Delete 5 half-mechanisms", 17, S.text, { w: 700 });
-    TX(cx + iw - 16, dy + 26, "smallest mechanism", 13, S.green, { mono: true, a: "end" });
-    g1();
-  }
-  // AFTER: forks
-  const fky = dy + 40 + 40;
-  [["1", "one queue", "per-goal queues"], ["2", "72h auto-expire", "manual close"], ["3", "ship today", "flag ramp"]].forEach(([n, a, b], i) => {
-    const k = fin(t, 18.45 + i * 0.4, 0.35);
-    if (k > 0) { g0(k, `translate(${f3((1 - k) * 24)},0)`); forkRow(cx, fky + i * 34, n, a, b, 15); g1(); }
+ },i===3?Math.max(active,selected):i===2?Math.max(active,.94*cut):active);
+ const frame=focus*(1-shrink)*(1-selected);
+ if(frame>0)alpha(frame,()=>{
+  const ax=x-5,ay=Y-6,bx=x+B+5,by=Y+H+6;
+  path(`M${ax+22} ${ay}h-22v22M${bx-22} ${ay}h22v22M${ax} ${by-22}v22h22M${bx} ${by-22}v22h-22`,C.violet,4);
+  if(scan>0&&scan<1)alpha(Math.sin(Math.PI*scan),()=>{
+   const xx=x+scan*B;
+   line(xx,Y+1,xx,Y+H-1,'#ffffff',4);
+   rect(xx-9,Y+2,18,H-4,'#ffffff30',3);
   });
+ });
 }
-
-function forkRow(x, y, n, a, b, size) {
-  let xx = x;
-  TX(xx, y, n, size, S.accent, { mono: true, w: 700 }); xx += mw(n, size, { mono: true, w: 700 }) + 12;
-  TX(xx, y, "(a) " + a, size, S.green, { mono: true, w: 700 }); xx += mw("(a) " + a, size, { mono: true, w: 700 }) + 16;
-  TX(xx, y, "vs", size, S.faint, { mono: true }); xx += mw("vs", size, { mono: true }) + 16;
-  TX(xx, y, "(b) " + b, size, S.muted, { mono: true });
-}
-
-// ---------- Codex card ----------
-const CX_CHIPS = [["old review notes", 3.5, 0, true], ["defer v2", 4.1, 0, true], ["edge case", 4.6, 0],
-                  ["prior scope limit", 5.0, 1], ["edge case #2", 5.35, 1], ["migration risk?", 5.65, 1]];
-const PROSE = "Given the constraints recorded in the prior review notes, and noting that v2 scope was explicitly deferred, the safest path is to preserve the current routing semantics while we evaluate the edge case in which an ask is re-opened after its owner changes, which may interact with the stale-gate behaviour described in the earlier design; absent stronger evidence I would hold changes until migration risk is quantified and the review is re-run, noting that further caveats apply to partial states, to re-assigned owners, to bulk-closed asks and to the reporting path, all of which…";
-let PROSE_LINES = null;
-
-function codexCard(t, c) {
-  const gk = ease(prog(t, 16.4, 17.0));
-  cardFrame(c, "Codex", "codex", gk);
-  const top = c.y + 64, cx = c.x + 24, iw = c.w - 48;
-  thinking(t, c, cx, top + 38);
-
-  pill(c.x + c.w - 20, c.y + 32, "0 forks", S.coral, { anchor: "end", mono: true, size: 14, op: Math.min(fin(t, 3.4, 0.3), fout(t, 15.4)) });
-  // struck header pills in the after-state
-  const hk = fin(t, 16.25, 0.35) * 0.5;
-  if (hk > 0) { let x = c.x + c.w - 20; ["defer v2", "old notes"].forEach(s => { x -= pill(x, c.y + 32, s, S.amber, { anchor: "end", size: 13, h: 26, strike: 1, op: hk }) + 8; }); }
-
-  // BEFORE: caveat chips drop in, accelerating
-  const xs = [cx, cx + 18];
-  CX_CHIPS.forEach(([s, a, row, struck]) => {
-    const w = mw(s, 14, { w: 600 }) + 26, x = xs[row]; xs[row] += w + 10;
-    const k = prog(t, a, a + 0.35);
-    const o = prog(t, 15.85, 16.15);
-    const op = Math.min(clamp(k * 2.5), 1 - o);
-    if (op <= 0) return;
-    const y = top + 34 + row * 40 - (1 - easeBack(k)) * 22 - easeIn(o) * 10;
-    pill(x, y, s, S.amber, { size: 14, op, strike: struck ? ease(prog(t, 15.35, 15.75)) : 0, strikeColor: S.coral });
-  });
-
-  // BEFORE: dense prose wall types in
-  if (!PROSE_LINES) PROSE_LINES = wrap(PROSE, 15, iw, { serif: true }).slice(0, 10);
-  const total = PROSE_LINES.reduce((s, l) => s + l.length, 0);
-  let shown = Math.round(total * prog(t, 4.0, 7.6));
-  const pO = prog(t, 15.6, 16.1);
-  if (shown > 0 && pO < 1) {
-    PROSE_LINES.forEach((ln, i) => {
-      if (shown <= 0) return;
-      const part = ln.slice(0, shown); shown -= ln.length;
-      const lo = 1 - prog(t, 15.6 + (9 - i) * 0.03, 15.85 + (9 - i) * 0.03);
-      const caret = shown < 0 && t < 7.6 ? "▍" : "";
-      TX(cx, top + 132 + i * 25, part + caret, 15, S.muted, { op: (1 - i * 0.075) * lo, serif: true });
-    });
+function scaleTicks(x,y,w,op){
+ alpha(op,()=>{
+  line(x,y,x+w,y,'#596478',2);
+  for(let i=0;i<=42;i++){
+   const px=x+w*i/42;
+   line(px,y,px,y+(i%14===0?22:i%2===0?13:6),i%14===0?C.sub:'#637086',i%14===0?2.4:1.5);
   }
-  const stO = fout(t, 15.3, 0.3);
-  if (stO > 0) { g0(stO); stamp(c.x + c.w / 2, top + 400, "HEDGED · no verdict", S.coral, prog(t, 8.1, 8.45)); g1(); }
-
-  // AFTER: BLUF verdict box
-  const by = top + 20, bk = fin(t, 16.6, 0.5);
-  if (bk > 0) {
-    g0(clamp(bk * 1.5));
-    R(cx, by, iw * lerp(0.3, 1, bk), 92, S.accent + "10", null, { rx: 8 });
-    add(`<rect x="${cx}" y="${by}" width="5" height="92" rx="2" fill="${S.accent}"/>`);
-    const tk = fin(t, 16.9, 0.35);
-    TX(cx + 20, by + 24, "BLUF", 13, S.accent, { mono: true, w: 700, ls: 1.5, op: tk });
-    TX(cx + 20, by + 52, "Collapse to one decision queue. Delete the", 19, S.text, { w: 700, op: tk });
-    TX(cx + 20, by + 77, "v2 deferral and the stale gates. Ship today.", 19, S.text, { w: 700, op: fin(t, 17.05, 0.35) });
-    g1();
-  }
-  // AFTER: numbered breakdown
-  const wy = by + 92 + 40;
-  [["Physics:", "every ask needs one owner + one answer"], ["Convention:", "review notes, v2 split, 3 gates"],
-   ["Delete:", "the convention; keep the queue"], ["Non-goals:", "no new screens, no config knobs"]].forEach(([k, v], i) => {
-    const rk = fin(t, 17.35 + i * 0.3, 0.35);
-    if (rk <= 0) return;
-    const y = wy + i * 34;
-    g0(rk, `translate(${f3((1 - rk) * 20)},0)`);
-    TX(cx, y, `${i + 1}`, 16, S.accent, { mono: true, w: 700 });
-    TX(cx + 24, y, k, 16, S.text, { w: 700 });
-    TX(cx + 24 + mw(k, 16, { w: 700 }) + 8, y, v, 16, S.muted);
-    g1();
-  });
-  // AFTER: decision forks
-  const fy = wy + 3 * 34 + 50, lk = fin(t, 18.6, 0.35);
-  if (lk > 0) {
-    g0(lk);
-    TX(cx, fy, "DECISION FORKS", 12, S.muted, { mono: true, w: 700, ls: 1.5 });
-    pill(cx + mw("DECISION FORKS", 12, { mono: true, w: 700 }) + 24, fy - 4, "3", S.green, { size: 12, h: 22, mono: true });
-    g1();
-  }
-  [["1", "one queue now", "migrate per goal"], ["2", "delete stale gates", "keep as warnings"], ["3", "ship + rollback flag", "hold for review"]].forEach(([n, a, b], i) => {
-    const k = fin(t, 18.9 + i * 0.4, 0.35);
-    if (k > 0) { g0(k, `translate(${f3((1 - k) * 24)},0)`); forkRow(cx, fy + 36 + i * 34, n, a, b, 15); g1(); }
-  });
+ });
 }
-
-// ---------- Aha callout ----------
-function ahaCallout(t) {
-  const k = Math.min(fin(t, 9.3, 0.5), fout(t, 11.15, 0.3));
-  if (k <= 0) return;
-  const W = 860, H = 230, x = 640 - W / 2, y = 250;
-  g0(k, scaleAt(640, y + H / 2, lerp(0.96, 1, k)));
-  R(x + 6, y + 6, W, H, S.ink, null, { rx: 14 });
-  R(x, y, W, H, S.card, S.ink, { rx: 14, sw: 2 });
-  TX(x + 40, y + 50, "EDITOR’S NOTE", 13, S.muted, { mono: true, w: 700, ls: 2 });
-  L(x + 40, y + 66, x + W - 40, y + 66, S.ink, { op: 0.2 });
-  // line 1: generic advice fails ("be clearer" gets struck)
-  const l1 = "Generic advice (", q = "“be clearer”", l1b = ") fails.";
-  const s1 = 32, w1 = mw(l1, s1, { serif: true }), wq = mw(q, s1, { serif: true }), w1b = mw(l1b, s1, { serif: true });
-  const x1 = 640 - (w1 + wq + w1b) / 2, y1 = y + 120;
-  TX(x1, y1, l1, s1, S.muted, { serif: true });
-  TX(x1 + w1, y1, q, s1, S.coral, { serif: true });
-  TX(x1 + w1 + wq, y1, l1b, s1, S.muted, { serif: true });
-  const sk = ease(prog(t, 9.75, 10.1));
-  if (sk > 0) L(x1 + w1 - 2, y1 - 10, x1 + w1 - 2 + (wq + 4) * sk, y1 - 10, S.coral, { sw: 3 });
-  // line 2: counterweights work
-  const l2a = "Counterweights", l2b = " work.", s2 = 50;
-  const w2a = mw(l2a, s2, { serif: true, w: 700 }), w2b = mw(l2b, s2, { serif: true, w: 700 });
-  const x2 = 640 - (w2a + w2b) / 2, y2 = y + 188, k2 = fin(t, 10.1, 0.4);
-  g0(k2, `translate(0,${f3((1 - k2) * 10)})`);
-  TX(x2, y2, l2a, s2, S.accent, { serif: true, w: 700 });
-  TX(x2 + w2a, y2, l2b, s2, S.text, { serif: true, w: 700 });
-  add(`<rect x="${f3(x2)}" y="${y2 + 9}" width="${f3(w2a * ease(prog(t, 10.4, 10.8)))}" height="4" rx="2" fill="${S.accent}"/>`);
-  g1();
-  g1();
-}
-
-// ---------- Skill drop ----------
-function skillDrop(t) {
-  const out_ = fout(t, T.after, 0.45);                    // recede into the after beat
-  const hk = prog(t, 11.65, 12.25);
-  if (hk <= 0 || out_ <= 0) return;
-  const recede = 1 - out_;
-  // halo
-  add(`<defs><radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="${S.accent}" stop-opacity="0.10"/><stop offset="1" stop-color="${S.accent}" stop-opacity="0"/></radialGradient></defs>`);
-  add(`<ellipse cx="640" cy="305" rx="380" ry="200" fill="url(#halo)" opacity="${f3(easeOut(hk) * out_)}"/>`);
-  const H = { x: 400, y: 186, w: 480, h: 232 };
-
-  // connectors, pills, badges
-  const sides = [
-    { p: [[H.x, 300], [250, 300], [232, 430], [232, 556]], chip: "Anti-drift + Delete", key: "claude", name: "Claude", d: 0 },
-    { p: [[H.x + H.w, 300], [1030, 300], [1048, 430], [1048, 556]], chip: "Non-goals + Forks", key: "codex", name: "Codex", d: 0.15 },
-  ];
-  g0(out_);
-  sides.forEach(sd => {
-    const lu = ease(prog(t, 12.3 + sd.d, 13.0 + sd.d));
-    if (lu > 0) {
-      add(`<path d="${partialBez(sd.p, lu)}" fill="none" stroke="${S.accent}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="7 6"/>`);
-      const [px, py] = bez(...sd.p, Math.min(lu, 0.2));
-      add(`<circle cx="${f3(px)}" cy="${f3(py)}" r="5" fill="${S.accent}"/>`);
-      if (lu < 1) { const [hx, hy] = bez(...sd.p, lu); add(`<circle cx="${f3(hx)}" cy="${f3(hy)}" r="5" fill="${S.accent}"/>`); }
-      else { const [ex, ey] = bez(...sd.p, 0.86); add(`<circle cx="${f3(ex)}" cy="${f3(ey)}" r="5" fill="${S.accent}"/>`); }
-    }
-    // receiving badge
-    const bk = prog(t, 12.95 + sd.d, 13.35 + sd.d);
-    if (bk > 0) {
-      const d = sd.p[3], bw = 214, bx = d[0] - bw / 2, by = d[1];
-      g0(clamp(bk * 2.5), scaleAt(d[0], by + 32, lerp(0.8, 1, easeBack(bk))));
-      R(bx + 4, by + 4, bw, 64, S.ink, null, { rx: 12 });
-      R(bx, by, bw, 64, S.card, S.accent, { rx: 12, sw: 2 });
-      logo(sd.key, bx + 22, by + 16, 32);
-      TX(bx + 66, by + 41, sd.name, 24, S.text, { w: 700, serif: true });
-      TX(bx + bw - 16, by + 40, "✓", 18, S.green, { a: "end", w: 700, op: fin(t, 13.3 + sd.d, 0.2) });
-      g1();
-    }
-    // pill lands on its line
-    const pk = prog(t, 13.25 + sd.d, 13.65 + sd.d);
-    if (pk > 0) {
-      const [mx, my] = bez(...sd.p, 0.6);
-      g0(clamp(pk * 2.5), `translate(0,${f3((1 - easeOut(pk)) * -18)}) ${scaleAt(mx, my, lerp(0.85, 1, easeBack(pk)))}`);
-      pill(mx, my, sd.chip, S.accent, { anchor: "middle", size: 16, h: 36, w: 700, solid: true });
-      g1();
-    }
+function setup(t){
+ const u=out(t,1.66,2.05),crawl=P(t,2.86,5.42);
+ alpha(1-P(t,7.61,7.94),()=>{
+  at(L,239+(1-u)*14,()=>{
+   text(0,0,'3 WEEKS',55,C.amber,750,'start',false,-2);
+   mono(269,-5,'· 4 PHASES · 4 PRs',32,C.ink);
+  },u);
+  alpha(out(t,2.58,3.06),()=>{
+   const xx=L+W*(.012+.075*crawl);
+   scaleTicks(L,494,W,1);
+   line(L,494,xx,494,C.amber,6);line(xx,476,xx,518,C.amber,3);dot(xx,494,6,C.amber);
+   mono(xx-10,551,crawl<.53?'Day 1…':'Day 2…',24,C.amber);
+   for(let i=1;i<=3;i++)mono(L+i*W/3,551,'WEEK '+i,20,C.quiet,i===3?'end':'middle');
   });
-  g1();
-
-  // hero skill card: scales/fades into center, recedes on exit
-  const hs = lerp(0.88, 1, easeOut(hk)) * lerp(1, 0.94, recede);
-  g0(clamp(hk * 1.8) * out_, scaleAt(640, H.y + H.h / 2, hs));
-  R(H.x + 6, H.y + 6, H.w, H.h, S.accent, null, { rx: 14 });
-  R(H.x, H.y, H.w, H.h, "#FFFFFF", S.accent, { rx: 14, sw: 2.2 });
-  add(`<path d="M${H.x + 1} ${H.y + 9} V${H.y + 14} Q${H.x + 1} ${H.y + 1} ${H.x + 14} ${H.y + 1} H${H.x + H.w - 14} Q${H.x + H.w - 1} ${H.y + 1} ${H.x + H.w - 1} ${H.y + 14} V${H.y + 9} Z" fill="${S.accent}"/>`);
-  logo("antigravity", H.x + 28, H.y + 34, 78);
-  TX(H.x + 128, H.y + 60, "pragmatic-partner-neon/", 20, S.accent, { mono: true, w: 600 });
-  TX(H.x + 126, H.y + 106, "SKILL.md", 40, S.text, { mono: true, w: 800 });
-  pill(H.x + 128, H.y + 140, "Distilled from Neon", S.accent, { size: 15, h: 32, icon: "antigravity", w: 700, op: fin(t, 12.0, 0.3) });
-  L(H.x + 24, H.y + 174, H.x + H.w - 24, H.y + 174, S.accent, { op: 0.35 });
-  TX(H.x + H.w / 2, H.y + 206, "BLUF · Non-goals · Delete · (a)/(b) forks", 15, S.muted, { mono: true, a: "middle", op: fin(t, 12.1, 0.3) });
-  g1();
-
-  // works-with strip
-  const wk = fin(t, 12.4, 0.4);
-  if (wk > 0) {
-    const wy = 446, keys = ["claude", "codex", "cursor", "hermes", "antigravity"];
-    const lw = mw("works with", 13, { mono: true }) + 14, sw = lw + keys.length * 26 + (keys.length - 1) * 14 + 32, sx = 640 - sw / 2;
-    g0(wk * out_, `translate(0,${f3((1 - wk) * 10)})`);
-    R(sx, wy, sw, 40, S.card, S.ink, { rx: 20, sw: 1 });
-    TX(sx + 16, wy + 25, "works with", 13, S.muted, { mono: true });
-    keys.forEach((k, i) => logo(k, sx + 16 + lw + i * 40, wy + 8, 24));
-    g1();
+  const v=out(t,3.22,3.71);
+  at(L,625+12*(1-v),()=>{
+   rect(9,-23,29,37,C.panel,3,C.sub,1.8);rect(0,-16,30,38,C.bg,3,C.sub,2);
+   for(let j=0;j<4;j++)line(7,-7+j*6,23-(j%2)*4,-7+j*6,C.sub,1.8);
+   text(57,11,'2-page bare menu',33,C.ink,550);
+   dot(368,1,3,C.sub);clock(407,0,15,C.peach);
+   text(437,11,'20m human reading',33,C.peach,650);
+  },v);
+ });
+}
+function freeze(t){
+ const u=gate(t,5.62,7.86,.15);
+ at(640,366+(1-u)*4,()=>{
+  rect(-640,-109,1280,218,C.bg);
+  line(-584,-109,584,-109,C.line);line(-584,109,584,109,C.line);
+  mid(0,-12,"Most of your AI’s timeline isn’t physics.",61,C.ink,750,-1.9);
+  mid(0,59,"It’s unchallenged assumptions and human-sprint habits.",39,C.amber,550,-.55);
+ },u);
+}
+function interrogate(t){
+ for(let i=0;i<4;i++){
+  const a=edges[i],b=blocks[i],op=gate(t,a,edges[i+1],.13);
+  if(!op)continue;
+  const stamp=out(t,a+.42,a+.66),snap=.94+.06*stamp+.04*Math.sin(Math.PI*P(t,a+.42,a+.73));
+  at(640,0,()=>{
+   mono(0,157,'0'+(i+1)+' / 04    QUESTION THE PLAN',21,C.violet,'middle',600,1.3);
+   mid(0,225,b.q,53,C.ink,700,-1.6);
+   const x=L+step*i+B/2-640;
+   alpha(stamp,()=>{
+    path(`M${x} 469V495H0V517`,b.accent,2.4);dot(x,469,4.5,b.accent);
+   });
+   at(0,553,()=>{
+    const sw=[371,592,337,408][i];
+    rect(-sw/2,-34,sw,68,b.accent,8);
+    if(i===3)lock(-164,-1,C.bg,.96);
+    mono(i===3?22:0,12,b.stamp,36,C.bg,'middle',750,.2);
+   },stamp,snap);
+   mid(0,644,b.hint,32,C.sub,550,-.3);
+  },op);
+ }
+}
+function compression(t){
+ // The original ruler folds in from both edges. Its two surviving tasks
+ // travel to the middle, leaving one compact bar on the same centerline.
+ const u=move(t,15.08,15.95),v=out(t,15.52,16.02),end=1-P(t,17.51,17.76);
+ const w=lerp(W,543,u),x=640-w/2,cy=366.5,h=lerp(179,91,u);
+ alpha(end,()=>{
+  const old=out(t,15,15.23);
+  at(640,226,()=>{
+   text(-215*out(t,15.23,15.64),0,'3 weeks',85,C.amber,750,'middle',false,-3);
+   alpha(v,()=>{
+    path('M-19-28H89M65-52 89-28 65-4',C.sub,7);
+    mid(283-30*v,0,'20 min',85,C.mint,750,-3);
+   });
+  },old);
+  for(let i=3;i>0;i--){
+   const z=move(t-i*.049,15.08,15.95),span=lerp(W,543,z);
+   alpha(.24*Math.sin(Math.PI*u),()=>{
+    line(640-span/2,cy-h/2,640-span/2,cy+h/2,C.amber,4);
+    line(640+span/2,cy-h/2,640+span/2,cy+h/2,C.amber,4);
+   });
   }
-  TX(640, 612, "one SKILL.md  ·  no fine-tune  ·  no config", 16, S.muted, { a: "middle", mono: true, op: fin(t, 13.7, 0.35) * out_ });
-}
-
-// ---------- Replay scorecard ----------
-const SC_ROWS = [
-  ["BLUF Verdict", "answer in the first line", ["×", "~"]],
-  ["Delete / Simplify", "removes, doesn’t add", ["×", "×"]],
-  ["Mental Model", "physics vs. convention", ["~", "~"]],
-  ["Decision Forks", "(a)/(b) choices surfaced", ["×", "×"]],
-];
-function scorecard(t) {
-  const k = Math.min(fin(t, 21.75, 0.5), fout(t, T.end, 0.3));
-  if (k <= 0) return;
-  const P = { x: 220, y: 100, w: 840, h: 560 };
-  g0(k, `translate(0,${f3((1 - fin(t, 21.75, 0.5)) * 30)})`);
-  R(P.x + 6, P.y + 6, P.w, P.h, S.ink, null, { rx: 14 });
-  R(P.x, P.y, P.w, P.h, S.card, S.ink, { rx: 14, sw: 2 });
-  TX(P.x + 36, P.y + 52, "Real Replay Scorecard", 30, S.text, { serif: true, w: 700 });
-  TX(P.x + 36, P.y + 80, "same prompt · same models · before → after the skill", 14, S.muted, { mono: true });
-  const c1 = 760, c2 = 940, hy = P.y + 126;
-  [["claude", "Claude", c1], ["codex", "Codex", c2]].forEach(([key, name, cx]) => {
-    const w = 28 + 10 + mw(name, 22, { serif: true, w: 700 });
-    logo(key, cx - w / 2, hy - 22, 28);
-    TX(cx - w / 2 + 38, hy, name, 22, S.text, { serif: true, w: 700 });
-    TX(cx, hy + 22, "before → after", 12, S.faint, { mono: true, a: "middle" });
+  alpha(old,()=>{
+   scaleTicks(x,cy+h/2+22,w,1-.47*u);
+   path(`M${x+14} ${cy-h/2-14}h-14v${h+21}M${x+w-14} ${cy-h/2-14}h14v${h+21}`,u<.5?C.amber:C.mint,3);
   });
-  L(P.x + 24, hy + 40, P.x + P.w - 24, hy + 40, S.ink, { sw: 1.5 });
-  SC_ROWS.forEach(([name, sub, before], r) => {
-    const ry = hy + 40 + r * 82, cy = ry + 41;
-    if (r > 0) L(P.x + 24, ry, P.x + P.w - 24, ry, S.ink, { op: 0.15 });
-    TX(P.x + 36, cy - 2, name, 22, S.text, { serif: true, w: 700 });
-    TX(P.x + 36, cy + 20, sub, 13, S.muted, { mono: true });
-    [c1, c2].forEach((cx, ci) => {
-      const ft = 22.4 + r * 0.26 + ci * 0.12, u = prog(t, ft, ft + 0.32);
-      const flipped = u >= 0.5, sy = Math.max(0.04, Math.abs(Math.cos(Math.PI * u)));
-      const mark = flipped ? "✓" : before[ci];
-      const col = flipped ? S.green : before[ci] === "~" ? S.amber : S.coral;
-      const pop = flipped ? lerp(1.12, 1, ease(prog(t, ft + 0.32, ft + 0.5))) : 1;
-      add(`<g transform="translate(${cx} ${cy}) scale(${f3(pop)} ${f3(sy * pop)}) translate(${-cx} ${-cy})">`);
-      R(cx - 26, cy - 26, 52, 52, col + "14", col, { rx: 10, sw: 2 });
-      TX(cx, cy + 10, mark, 28, col, { a: "middle", w: 700 });
-      add("</g>");
-    });
-  });
-  // badge
-  const bk = prog(t, 23.75, 24.15);
-  if (bk > 0) {
-    g0(clamp(bk * 2.5), scaleAt(640, P.y + P.h - 42, lerp(0.85, 1, easeBack(bk))));
-    pill(640, P.y + P.h - 42, "17 battle-tested skills · MIT", S.green, { anchor: "middle", size: 18, h: 42, w: 700, solid: true });
-    g1();
+  if(u>0){
+   alpha(.38*Math.sin(Math.PI*u),()=>rect(x,cy-h/2,w,h,'#815338',10));
+   const ax=lerp(L+step*2+B/2-82,640-543*.5+7,u),bx=lerp(L+step*3,640-543*.25,u);
+   const ax2=lerp(L+step*2+B/2+82,640-543*.25-4,u),bx2=x+w-7*u;
+   alpha(P(t,15.08,15.27),()=>{
+    rect(ax,cy-lerp(48.5,45.5,u),ax2-ax,lerp(97,91,u),C.cyan,8);
+   rect(bx,cy-h/2,bx2-bx,h,C.mint,8);
+   });
+   alpha(P(t,15.65,15.92),()=>{
+    rect(x+7,cy-45.5,w-14,91,C.mint,8);
+    mono(640,cy+11,'20 MIN · 1 REVERSIBLE PR',32,C.bg,'middle',750);
+   });
   }
-  g1();
+  const row=out(t,15.88,16.25);
+  at(640,563+14*(1-row),()=>{
+   text(-542,0,'4 PRs',46,C.ink,700,'start',false,-1.2);
+   mid(-355,-1,'→',50,C.sub,500);
+   mid(-232,0,'1 PR',46,C.mint);
+   line(-90,-51,-90,13,C.line,2);
+   text(-20,0,'20m reading',46,C.ink,700,'start',false,-1.2);
+   mid(316,-1,'→',50,C.sub,500);
+   mid(435,0,'10s',48,C.mint);
+  },row);
+ });
 }
-
-// ---------- End card ----------
-function endCard(t) {
-  const k = fin(t, 25.1, 0.4);
-  if (k <= 0) return;
-  // logo row
-  const items = [["antigravity", "Antigravity"], ["claude", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["hermes", "Hermes"]];
-  const step = 150, x0 = 640 - step * 2;
-  const lk = fin(t, 25.1, 0.35);
-  g0(lk, `translate(0,${f3((1 - lk) * -12)})`);
-  items.forEach(([key, name], i) => {
-    const cx = x0 + i * step;
-    logo(key, cx - 22, 118, 44);
-    TX(cx, 188, name, 13, S.muted, { mono: true, a: "middle" });
-  });
-  g1();
-  L(340, 222, 940, 222, S.ink, { op: 0.2 * lk });
-  const wk = fin(t, 25.15, 0.35);
-  TX(640, 318 + (1 - wk) * 10, "Git-on-my-level/skills", 72, S.text, { serif: true, w: 700, a: "middle", op: wk });
-  // tagline with mono skill name
-  const tk = fin(t, 25.2, 0.3);
-  const a = "17 battle-tested agent skills — including ", b = "pragmatic-partner-neon", c = " (distilled from Neon)";
-  const sz = 22, wa = mw(a, sz), wb = mw(b, sz - 1, { mono: true, w: 700 }), wc = mw(c, sz), xt = 640 - (wa + wb + wc) / 2;
-  add(`<text x="${f3(xt)}" y="372" font-size="${sz}" font-family="${SANS}" fill="${S.muted}" opacity="${f3(tk)}" style="white-space:pre">` +
-    `<tspan>${esc(a)}</tspan><tspan font-family="${MONO}" font-weight="700" font-size="${sz - 1}" fill="${S.accent}">${esc(b)}</tspan><tspan>${esc(c)}</tspan></text>`);
-  // terminal box
-  const bk = fin(t, 25.25, 0.3);
-  const cmd = "npx skills add Git-on-my-level/skills", cs = 26;
-  const bw = mw("$ " + cmd, cs, { mono: true, w: 600 }) + 64, bx = 640 - bw / 2, by = 414;
-  g0(bk, `translate(0,${f3((1 - bk) * 12)})`);
-  R(bx + 6, by + 6, bw, 72, S.accent, null, { rx: 12 });
-  R(bx, by, bw, 72, S.ink, S.ink, { rx: 12, sw: 2 });
-  add(`<text x="${f3(bx + 32)}" y="${by + 45}" font-size="${cs}" font-family="${MONO}" font-weight="600" style="white-space:pre"><tspan fill="#A5B4FC">$ </tspan><tspan fill="${S.bg}">${esc(cmd)}</tspan></text>`);
-  g1();
-  // URL
-  const uk = fin(t, 25.3, 0.3), url = "github.com/Git-on-my-level/skills", us = 40;
-  const uw = mw(url, us, { w: 800 });
-  g0(uk);
-  TX(640, 574, url, us, S.text, { w: 800, a: "middle" });
-  add(`<rect x="${f3(640 - uw / 2)}" y="588" width="${f3(uw)}" height="5" rx="2" fill="${S.accent}"/>`);
-  g1();
-  TX(640, 652, "MIT licensed · works with any agent that reads SKILL.md", 15, S.faint, { mono: true, a: "middle", op: fin(t, 25.35, 0.3) });
-}
-
-// ---------- frame ----------
-window.render = function (t) {
-  out = []; LOGO_UID = 0;
-  add(`<rect width="1280" height="720" fill="${S.bg}"/>`);
-
-  // main stage (prompt + two cards): dims for aha/skill, fades out for replay
-  const dimK = ease(prog(t, T.aha, T.aha + 0.5)) * (1 - ease(prog(t, T.after + 0.1, T.after + 0.6)));
-  const exitK = ease(prog(t, T.replay, T.replay + 0.4));
-  const stageOp = (1 - 0.82 * dimK) * (1 - exitK);
-  if (stageOp > 0) {
-    g0(stageOp, `translate(0,${f3(exitK * 24)})`);
-    promptCard(t);
-    const a = fin(t, 0.8, 0.55), b = fin(t, 1.15, 0.55);
-    if (a > 0) { g0(a, `translate(0,${f3((1 - a) * 40)})`); claudeCard(t, LC); g1(); }
-    if (b > 0) { g0(b, `translate(0,${f3((1 - b) * 40)})`); codexCard(t, RC); g1(); }
-    g1();
+function race(t){
+ const visible=gate(t,17.76,21.97,.16),time=P(t,18.09,21.43);
+ const elapsed=Math.round(60*time),distance=1132,x0=74;
+ at(0,10*(1-visible),()=>{
+  text(L,184,'Same hour. How far did we get?',51,C.ink,700,'start',false,-1.4);
+  clock(1027,165,20,C.violet,Math.PI*2*time);
+  mono(R,178,String(elapsed).padStart(2,'0')+' min',36,C.violet,'end');
+  const top=320,low=526;
+  for(let i=0;i<=3;i++){
+   const x=x0+distance*i/3;
+   path(`M${x} 285V383M${x} 460V562`,'#313c50',1.6,'none','stroke-dasharray="4 7"');
+   mono(x,645,(20*i)+'m',21,C.quiet,i===0?'start':i===3?'end':'middle');
   }
-  ahaCallout(t);
-  skillDrop(t);
-  scorecard(t);
-  endCard(t);
-  captions(t);
-  document.getElementById("stage").innerHTML = out.join("");
+  // Both lanes use the same clock. The default review stalls in phase zero.
+  text(L,272,'Default agent',35,C.ink,650);
+  text(R,271,'Phase 0 · Waiting on 5-option review…',28,C.amber,550,'end');
+  for(const y of [top,low]){
+   rect(L,y-14,W,28,'#242e40',14);
+   for(let k=1;k<24;k++)line(x0+distance*k/24,y-5,x0+distance*k/24,y+5,'#4a566b',2);
+  }
+  const slow=distance*(.035*out(time,0,.19)+time*.018);
+  rect(L,top-14,18+slow,28,C.amber,14);dot(x0+slow,top,16,C.amber,C.bg,4);
+  const progress=[0,1,2].map(i=>out(time,i/3+.054,(i+1)/3));
+  const delivered=progress.filter(v=>v>=1).length;
+  text(L,441,'With pragmatic-partner-neon',35,C.ink,650,'start',false,-.5);
+  mono(R,440,delivered+' SHIPPED',27,C.mint,'end');
+  const pos=x0+distance*progress.reduce((s,v)=>s+v,0)/3;
+  rect(L,low-14,18+pos-x0,28,C.mint,14);
+  if(delivered<3)dot(pos,low,16,C.mint,C.bg,4);
+  for(let i=0;i<3;i++){
+   const a=18.09+3.34*i/3,x=x0+distance*(i+1)/3;
+   const done=out(t,a+3.34/3-.13,a+3.34/3+.045),fly=gate(t,a-.07,a+.71,.12);
+   at(x-distance/3+90,485-8*fly,()=>{
+    rect(-71,-22,142,43,C.purpleBg,10,C.violet,1.7);
+    mono(0,8,'1a, 2a',24,C.violet,'middle');
+    path('M-9 22 0 30 9 22',C.violet,1.5,C.violet);
+   },fly);
+   dot(x,low,12,'#273244','#8390a5',2.5);
+   at(x,low,()=>{
+    dot(0,0,21,C.mint,C.bg,4);check(0,0,C.bg,.95);
+   },done,.8+.2*done);
+   const tx=x-65;
+   at(tx,593+(1-done)*8,()=>{
+    text(-68,0,'Fix #'+(i+1),31,C.mint,700);check(44,-10,C.mint,1);
+   },done);
+  }
+ },visible);
+}
+function human(t){
+ const visible=gate(t,21.97,25.48,.13);
+ const click=T.send,ship=out(t,click,click+.15),off=1-P(t,click-.04,click+.075);
+ at(0,(1-visible)*10,()=>{
+  mono(L,158,'RECOMMENDATION',21,C.violet,'start',650,1.8);
+  text(L,226,'Ship 1 PR behind kill-switch.',55,C.ink,700,'start',false,-1.7);
+  const typed=[22.23,22.55,22.98,23.24,23.62,24.02].filter(s=>t>=s).length;
+  for(let i=0;i<2;i++){
+   const y=320+i*92,chosen=out(t,i?24.02:22.55,i?24.25:22.78);
+   rect(L,y-38,W,76,C.panel,12,C.line);
+   mono(83,y+11,(i+1)+'.',31,C.sub);
+   alpha(chosen,()=>{rect(143,y-30,635,60,C.purpleBg,9,'#8d75e4',2);check(743,y,C.violet,.9)});
+   mono(162,y+10,'(a)',29,C.violet);
+   text(239,y+11,i?'Auto-expand on green CI':'5% canary',32,C.ink,600);
+   text(819,y+10,'vs',26,C.quiet,500);
+   mono(905,y+10,'(b)',28,C.sub);
+   text(980,y+11,i?'Manual':'25%',32,C.sub,550);
+  }
+  const ans='1a, 2a'.slice(0,typed);
+  const y=563,secs=Math.min(3,Math.floor(Math.max(0,t-21.95)));
+  rect(L,y-63,W,126,C.purpleBg,17,'#6f5caa',2);
+  mono(85,y+9,'YOU',25,C.violet);
+  mono(203,y+15,ans,46,C.ink);
+  if(t<click)line(208+typed*27.7,y-25,208+typed*27.7,y+22,C.violet,3);
+  clock(530,y,17,C.violet,2*Math.PI*P(t,21.95,24.95));
+  mono(564,y+10,secs+' sec',29,C.violet);
+  alpha(off,()=>send(t,1160,y,click));
+  const v=move(t,24.12,24.93);
+  cursor(1032+128*v,656-91*v,gate(t,24.05,25.08,.1));
+  at(941,y,()=>{
+   rect(-245,-43,490,86,C.mint,12);
+   mono(-211,12,'PR 01',35,C.bg);check(-43,0,C.bg,1.34);
+   mono(-6,12,'SHIPPED',35,C.bg);
+  },ship,.94+.06*ship);
+  const pulse=P(t,click,click+.35);
+  if(pulse>0&&pulse<1)alpha(1-pulse,()=>dot(1160,y,32+pulse*37,'none',C.mint,3));
+ },visible);
+}
+function endCard(t){
+ const u=out(t,25.48,T.settled);
+ at(640,10*(1-u),()=>{
+  mark(-488,168,1.39);
+  text(-388,226,'pragmatic-partner-neon',82,C.ink,750,'start',false,-2.8);
+  mid(0,321,'Question assumptions. Compress weeks into minutes.',44,C.mint,600,-1.1);
+  rect(-584,407,1168,104,C.panel,14,'#495573',2);
+  mono(0,468,'npx skills add Git-on-my-level/skills --skill pragmatic-partner-neon',26.5,C.ink,'middle',500);
+  mono(0,601,'github.com/Git-on-my-level/skills',29,C.violet,'middle',550);
+ },u);
+}
+window.render=function(t){
+ buf=[];rect(0,0,1280,720,C.bg);
+ const dim=1-.65*gate(t,T.freeze,7.97,.22);
+ alpha(dim*(1-P(t,25.38,25.6)),()=>{
+  header(t);
+  if(t<8){prompt(t);setup(t)}
+  if(t>=T.plan&&t<15.33)alpha((1-gate(t,5.47,8.01,.15))*(1-P(t,15.07,15.29)),()=>{for(let i=0;i<4;i++)block(t,i)});
+  if(t>=T.scan&&t<T.compress)interrogate(t);
+  if(t>=14.92&&t<17.76)compression(t);
+  if(t>=17.67&&t<22)race(t);
+  if(t>=21.97&&t<25.55)human(t);
+ });
+ if(t>=T.freeze&&t<8)freeze(t);
+ if(t>=25.48)endCard(t);
+ document.getElementById('stage').innerHTML=buf.join('');
 };
-
-window.DURATION = () => T.total;
-render(parseFloat(new URLSearchParams(location.search).get("t") || "0"));
-</script></body></html>
+window.DURATION=()=>T.total;
+render(Number(new URLSearchParams(location.search).get('t')||0));
+</script>
+</body></html>

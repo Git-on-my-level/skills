@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Git-on-my-level/skills • Portable agent skills</title>
+<style>
+@font-face{font-family:Manrope;src:url(fonts/manrope-latin-wght-normal.woff2);font-weight:200 800}
+@font-face{font-family:Plex;src:url(fonts/ibm-plex-mono-latin-500-normal.woff2);font-weight:500}
+html,body,#stage{display:block;margin:0;width:100%;height:100%;background:#101215;overflow:hidden}
+</style></head>
+<body><svg xmlns="http://www.w3.org/2000/svg" id="stage" viewBox="0 0 1280 720" role="img" aria-label="From recurring coding agent problems to 17 portable skills"></svg>
+<script src="logos.js"></script>
+<script>
+'use strict';
+// Times are in source seconds. The GIF uses the very same frames sampled at 1.25x.
+const T = Object.freeze({problem:1.35, freeze:4.57, product:7.54, teach:13.4, montage:20.3, end:22.29, hold:23, total:27.5});
+const agents = [['claudecode','Claude Code'],['codex','Codex'],['cursor','Cursor'],['hermesagent','Hermes'],['antigravity','Antigravity']];
+const categories = [['Partner &','Alignment',1],['Engineering &','Reliability',7],['Agent Ops','',5],['Companion','Tools',4]];
+const count=categories.reduce((n,c)=>n+c[2],0);
+const repo='Git-on-my-level/skills', command='npx skills add '+repo;
+const ink='#101215', paper='#f5f3ea', dim='#adb3b8', edge='#393e43', panel='#1b1f23',
+      lime='#d0fa70', mint='#77e6c1', coral='#ff947c';
+const clamp=v=>Math.max(0,Math.min(1,v)), p=(t,a,b)=>clamp((t-a)/(b-a));
+const ease=u=>u*u*(3-2*u), e=(t,a,b)=>ease(p(t,a,b)), out=(t,a,b)=>1-(1-p(t,a,b))**3;
+const mix=(a,b,k)=>a+(b-a)*k, win=(t,a,b,c,d)=>e(t,a,b)*(1-e(t,c,d));
+const pulse=(t,a,d=.36)=>Math.sin(Math.PI*p(t,a,a+d));
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;');
+const tr=(x,y,s=1,r=0)=>'translate('+x+' '+y+') rotate('+r+') scale('+s+')';
+let draw;
+const emit=s=>draw.push(s);
+function group(op,tf,fn){if(op<=0)return;emit('<g opacity="'+clamp(op)+'" transform="'+tf+'">');fn();emit('</g>')}
+const at=(x,y,fn,s=1,r=0,op=1)=>group(op,tr(x,y,s,r),fn);
+function box(x,y,w,h,fill,stroke='none',r=0,sw=1.6){
+  emit(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" rx="${r}" stroke-width="${sw}"/>`);
+}
+function dot(x,y,r,fill,stroke='none',sw=2){
+  emit(`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`);
+}
+function path(d,c,w=2,fill='none',attributes=''){
+  emit(`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="${fill}" stroke-linecap="round" stroke-linejoin="round" ${attributes}/>`);
+}
+function trace(d,c,w,k){if(k>0)path(d,c,w,'none',`pathLength="1" stroke-dasharray="${k} 2"`)}
+function text(x,y,s,size,color=paper,anchor='start',weight=760,spacing=-.037*size,mono=false){
+  emit(`<text x="${x}" y="${y}" fill="${color}" font-family="${mono?'Plex':'Manrope'}" font-weight="${weight}" font-size="${size}" letter-spacing="${spacing}" text-anchor="${anchor}">${esc(s)}</text>`);
+}
+const code=(x,y,s,size,color=dim,anchor='start',space=0)=>text(x,y,s,size,color,anchor,500,space,true);
+const mid=(y,s,size,c=paper)=>text(640,y,s,size,c,'middle');
+function check(x,y,k,scale=1,c=mint){at(x,y,()=>trace('M-10 0l7 7 14-16',c,4,k),scale)}
+function plus(x,y,c=edge,r=5){path(`M${x-r} ${y}h${2*r}M${x} ${y-r}v${2*r}`,c,1.6)}
+function logo(i,x,y,size,c=paper){
+  emit(`<svg x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}" color="${c}" fill="${c}" fill-rule="evenodd" viewBox="0 0 24 24">${LOGOS[agents[i][0]]}</svg>`);
+}
+// The folded file, its three cuts and its silhouette recur from the reveal to the lockup.
+function cuts(x,y,s,c){at(x,y,()=>path('M-26 12l13-24h10l-13 24zM-10 12L3-12h10L0 12zM6 12l13-24h10L16 12z','none',0,c),s)}
+function file(x,y,s,rot=0,fill=lime,outline=ink,detail=true){
+  at(x,y,()=>{
+    path('M-65-94H28L72-50V86Q72 94 64 94H-64Q-72 94-72 86V-86Q-72-94-65-94Z',outline,3.2,fill);
+    path('M28-93V-57Q28-50 35-50H71',outline,3.2,'#00000030');
+    if(detail){
+      cuts(-24,-37,1.05,outline);
+      path('M-48 10h94M-48 25h67',outline,4);
+      code(-49,69,'SKILL.md',20,outline);
+    }
+  },s,rot);
+}
+function field(){
+  emit('<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.2" fill="#373c40"/></pattern></defs>');
+  box(0,0,1280,720,ink);
+}
+function mast(label,op=1){
+  group(op,'',()=>{
+    cuts(88,59,.88,lime);code(131,66,'AGENT SKILLS',21,paper,'start',1.1);
+    path('M321 59H945',edge,1.5);
+    code(1212,66,label,20,dim,'end',1.2);
+  });
+}
+function actors(t,opacity=1){
+  const settle=e(t,T.problem,2.13), y=mix(382,577,settle);
+  group(opacity,'',()=>{
+    group(e(t,1.98,2.23)*(1-e(t,10.95,11.15)+e(t,12.28,12.52)),'',()=>{path('M68 504H1212',edge,1.5);plus(68,504);plus(1212,504)});
+    agents.forEach(([key,label],i)=>{
+      const a=.52+.48*out(t,-.24+.123*i,.38+.123*i), x=184+i*228;
+      const received=11.75+Math.abs(i-2)*.107;
+      const success=e(t,received,received+.22), bump=pulse(t,received);
+      at(x,y+(1-a)*92,()=>{
+        logo(i,0,0,mix(100,62,settle)+bump*5);
+        text(0,mix(102,72,settle),label,mix(30,26,settle),paper,'middle',685);
+        if(success>0)at(39,-22,()=>{dot(0,0,18,mint,ink,3);check(0,0,1,.78,ink)},success+.1*bump);
+      },1,0,a);
+    });
+  });
+}
+function bug(x,y,s,c){
+  at(x,y,()=>{
+    path('M-10-14l-6-9M10-14l6-9M-14-8l-9-6M14-8l9-6M-15 2h-10M15 2h10M-13 12l-9 6M13 12l9 6',c,3.2);
+    box(-15,-16,30,37,ink,c,14,3.3);path('M-14-3h28M0-2v21',c,3);
+  },s);
+}
+function symptom(i,k){
+  // Compact pictograms animate into their final states, then stop.
+  if(i===0){
+    path('M-93 0H93',edge,3,'none','stroke-dasharray="5 9"');
+    dot(0,0,48,ink,coral,3);box(-17,-20,12,40,coral,'none',3);box(5,-20,12,40,coral,'none',3);
+    dot(-94+k*33,0,6,coral);
+  } else if(i===1){
+    path('M-81 27H74',dim,2,'none','stroke-dasharray="5 9"');dot(74,27,9,ink,dim,2);
+    trace('M-81 27H-49C0 27-17-38 41-38H74',coral,4,k);
+    group(k,'',()=>path('M59-53l15 15-15 15',coral,4));dot(-81,27,6,coral);
+  } else if(i===2){
+    for(let j=0;j<4;j++)at((j-1.5)*14*k,(1.5-j)*16*k,()=>{
+      box(-56,-30,112,60,ink,coral,7,2.8);path('M-38-8h67M-38 7h42',coral,3);
+    });
+  } else {
+    path('M-55-25C-20-72 42-55 62-18m-2-21 2 21-20-3M55 25C20 72-42 55-62 18m2 21-2-21 20 3',coral,3.3);
+    bug(0,0,1.07,coral);
+  }
+}
+function opening(t){
+  const dimmer=e(t,4.26,4.57), compact=e(t,1.28,2.05);
+  mast('01  /  THE PROBLEM',1-dimmer);
+  group(1-dimmer,'',()=>{
+    mid(mix(220,179,compact),'Five coding agents.',mix(84,68,compact));
+    group(e(t,1.35,1.97),'',()=>mid(mix(307,244,compact),'Same problems, every day.',49,coral));
+    ['Too cautious to act','Silent drift','Bloated context','The same bug again'].forEach((label,i)=>{
+      const start=1.8+[0,.48,.87,1.17][i], k=out(t,start,start+.49);
+      at(209+287*i,356+20*(1-k),()=>{
+        if(i)path('M-143-55v147',edge,1.5);
+        symptom(i,k);text(0,98,label,26,paper,'middle',660);
+      },1,0,k);
+    });
+  });
+}
+function insight(t){
+  const show=win(t,T.freeze,4.9,7.29,7.55);
+  mast('02  /  THE LESSON',show);
+  group(show,tr(0,16*(1-show)),()=>{
+    text(73,182,'Don’t re-prompt the',58);
+    text(73,254,'same lesson',58);text(425,254,'100 times.',58,coral);
+    text(73,366,'Distill it into one lean',53);
+    code(73,444,'SKILL.md',70,lime);text(415,444,'.',65,lime);
+    code(1206,467,'ILLUSTRATIVE EXAMPLE',18,dim,'end');
+  });
+  const arrive=out(t,T.freeze,5.01), dock=e(t,T.product,8.06), carry=e(t,13.18,13.53);
+  if(arrive>0)at(mix(992,313,dock)-222*carry,mix(261,90,dock)+79*carry,()=>{
+    for(let i=3;i>=1;i--)file(-12*i*(1-dock),-3*i*(1-dock),1,-9*i*(1-dock),ink,i===1?lime:'#788264',false);
+    file(0,0,1,6*(1-dock));
+  },(mix(1.39,.48,dock)-.22*carry+.22*pulse(t,13.18,.35))*(.75+.25*arrive),0,arrive);
+}
+function prompt(x,y,w,h,fs,enter=0){
+  box(x,y,w,h,'#1e2324','#50584d',14,2);
+  code(x+26,y+h*.5+fs*.35,'$',fs,lime);
+  code(x+65,y+h*.5+fs*.35,command,fs,paper);
+  if(enter>0)at(x+w-49,y+h/2,()=>{
+    box(-30,-22,60,44,lime,'none',8);path('M12-10V5H-12m8-8-8 8 8 8',ink,3);
+  },enter);
+}
+function pointer(x,y,t,hit,op){
+  const k=p(t,hit,hit+.36);
+  at(x,y,()=>{
+    if(k>0 && k<1)group(1-k,'',()=>dot(0,0,8+34*k,'none',paper,3));
+    path('M0 0L9 38l8-11 10 16 8-5-10-16 14-3Z',ink,2.5,paper);
+  },1-.16*pulse(t,hit-.07,.19),0,op);
+}
+function selection(t){
+  const reveal=e(t,8.05,8.37), show=1-e(t,13.00,13.26);
+  group(show,'',()=>{
+    group(reveal,tr(0,12*(1-reveal)),()=>{
+      text(370,110,repo,57,lime);
+      prompt(165,165,950,82,33,1-.15*pulse(t,8.75,.21));
+    });
+    const run=out(t,9.26,9.61);
+    const confirm=e(t,12.05,12.21);
+    const late=e(t,12.14,12.38);
+    categories.forEach(([a,b,n],i)=>{
+      const k=out(t,8.88+i*.09,9.28+i*.09);
+      const x=68+i*289, y=283+(1-k)*25;
+      group(k,tr(x,y),()=>{
+        path('M0 18Q0 7 11 7H69L86 20H262Q274 20 274 32V124Q274 136 262 136H12Q0 136 0 124Z','#515c4a',1.8,panel);
+        file(35,50,.195,0,lime,ink,false);cuts(34,51,.31,ink);
+        code(248,58,String(n).padStart(2,'0'),27,lime,'end');
+        text(21,b?94:110,a,25,paper,'start',710);
+        if(b)text(21,122,b,25,paper,'start',710);
+      });
+    });
+    group(run,'',()=>{
+      const press=pulse(t,10.93,.2);
+      at(640,466,()=>{
+        box(-148,-29,296,58,confirm===1?mint:lime,'none',29);
+        group(1-e(t,10.98,11.13),'',()=>text(0,9,'Install all 17 skills',25,ink,'middle'));
+        group(win(t,11.13,11.29,12.02,12.14),'',()=>text(0,9,'Installing…',25,ink,'middle'));
+        group(late,'',()=>{check(-110,0,1,1,ink);text(15,9,'17 skills installed',25,ink,'middle')});
+      },1-.05*press);
+    });
+    // A packet's center follows the exact Bézier used for its route.
+    for(let i=0;i<5;i++){
+      const x=184+228*i, end=11.75+Math.abs(i-2)*.107, start=11.12;
+      const u=e(t,start,end), opacity=win(t,11,11.23,end,end+.24);
+      const sx=640+(i-2)*62;
+      group(opacity,'',()=>path(`M${sx} 493C${sx} 527 ${x} 502 ${x} 545`,mint,2.6));
+      const v=1-u;
+      group(Math.min(1,u*5,(1-u)*6),'',()=>file(mix(sx,x,ease(u)),v**3*493+3*v*v*u*527+3*v*u*u*502+u**3*545,.17,-6));
+    }
+    const cursor=win(t,8.19,8.51,11.1,11.34);
+    pointer(1064-148*e(t,9.6,9.95)-159*e(t,10.42,10.86)+87*(1-out(t,8.17,8.73)),207+43*e(t,9.44,9.68)+213*e(t,9.96,10.43)+65*(1-out(t,8.17,8.73)),t,t<9.6?8.81:11,cursor);
+  });
+}
+// The lesson spread keeps the copy anchored while the drawing on the right changes.
+function decision(u){
+  const k=e(u,.22,.91), done=out(u,.91,1.22);
+  path('M-177 0H-97Q-51 0-28 63T51 125H167',edge,5);
+  path('M-177 0H168',edge,5);
+  path('M-177 0H-97Q-51 0-28-63T51-125H167',edge,5);
+  trace('M-177 0H-97Q-51 0-28-63T51-125H167',lime,7,k);
+  dot(-171,0,33,ink,lime,4);cuts(-171,0,.72,lime);
+  [0,125].forEach(y=>{dot(160,y,25,ink,'#62696e',3);path('M150 '+y+'h20','#747c82',3)});
+  dot(160,-125,31,ink,lime,4);
+  at(160,-125,()=>{dot(0,0,31,mint);check(0,0,1,1.45,ink)},done);
+  group(done,'',()=>code(35,-153,'PICK',21,mint,'middle',1.8));
+}
+function sweep(u){
+  const k=e(u,.28,1.42);
+  // Repeated defects in sibling files resolve as the inspection line crosses each.
+  for(let i=0;i<3;i++){
+    const x=-144+i*144;
+    path(`M${x} -66v-41H0V-151`,edge,3);
+    at(x,16,()=>{
+      const a=e(u,.49+.26*i,.69+.26*i);
+      file(0,0,.83,0,panel,'#878e95',false);
+      path('M-37-50h38M-37-35h21',dim,3);
+      group(1-a,'',()=>bug(0,17,1.13,coral));
+      group(a,'',()=>{dot(0,17,30,mint);check(0,17,1,1.35,ink)});
+    });
+  }
+  box(-53,-175,106,44,ink,dim,9,2.5);code(0,-145,'repo',23,paper,'middle');
+  const x=mix(-223,223,k);
+  group(win(u,.26,.49,1.31,1.52),'',()=>path(`M${x} -80V123`,lime,4));
+  group(e(u,1.22,1.52),'',()=>code(0,159,'ALL MATCHES FIXED',22,mint,'middle',1));
+}
+function loop(u){
+  const run=e(u,.15,.84), test=e(u,.78,1.25), keep=out(u,1.23,1.58);
+  path('M-145 0C-145-183 145-183 145 0S-145 183-145 0',edge,5);
+  trace('M-145 0C-145-183 145-183 145 0',lime,6,run);
+  trace('M145 0C145 183-145 183-145 0',mint,6,test);
+  path('M-10-154l20 17-20 17',lime,5);
+  group(test,'',()=>path('M10 120l-20 17 20 17',mint,5));
+  dot(-145,0,44,ink,lime,3);file(-145,0,.34);
+  dot(145,0,44,ink,dim,3);path('M127 0l12 12 23-24',dim,4);
+  at(145,0,()=>{dot(0,0,45,mint);check(0,0,1,1.95,ink)},test);
+  code(-145,196,'TRY',20,paper,'middle',1);path('M-145 163V64',dim,1.6);code(145,-184,'EVALUATE',20,paper,'middle',1);path('M145-163v99',dim,1.6);
+  group(keep,'',()=>{code(0,8,'KEEP',26,mint,'middle',1.8)});
+}
+const lessons=[
+  ['pragmatic-partner-neon','Make a','clear call.','Recommend a path.','Explain why.',decision],
+  ['fix-class-sweep','Fix the whole','bug class.','Find every match across','the codebase.',sweep],
+  ['avo-lite','Let the agent','iterate.','An evaluator keeps only','better results.',loop]
+];
+function teaching(t){
+  const start=T.teach, step=2.3;
+  const show=win(t,13.36,13.61,20.08,20.3);
+  group(show,'',()=>{
+    mast('03  /  IN PRACTICE');
+
+    box(687,120,524,473,'url(#dots)');
+    [[687,120],[1211,120],[687,593],[1211,593]].forEach(([x,y])=>plus(x,y,'#777f84',7));
+    path('M68 622H1212',edge,1.5);
+    for(let i=0;i<3;i++){
+      const x=69+i*389;
+      box(x,651,364,5,edge,'none',2);
+      box(x,651,364*p(t,start+i*step,start+i*step+1.9),5,lime,'none',2);
+    }
+  });
+  if(t>=13.53 && t<20.3) {
+    const k=e(t,20.06,20.3);
+    file(mix(91,168,k),mix(169,420.24,k),mix(.26,1.09,k),-20.8*k,lime);
+  }
+  lessons.forEach(([name,title,line,sub,sub2,figure],i)=>{
+    const u=t-start-i*step, a=win(u,0,.19,i===2?1.90:2.12,i===2?2.06:2.3);
+    group(a,tr(0,(1-out(u,0,.34))*26-12*e(u,2.04,2.3)),()=>{
+      group(i===0?e(u,.13,.25):1,'',()=>code(129,178,name,26,lime));
+      text(69,310,title,77);text(69,400,line,77);
+      text(73,498,sub,37,dim,'start',560);
+      text(73,545,sub2,37,dim,'start',560);
+    });
+    // The drawing persists through the text handoff. Its labels never cross-fade.
+    const art=win(u,i===0?0:.08,.31,i===2?2.03:2.25,i===2?2.26:2.38);
+    at(949,362,()=>figure(u),.98,0,art);
+  });
+}
+function montage(t){
+  const a=win(t,20.3,20.59,22.15,22.39);
+  const n=Math.min(count,Math.max(1,Math.floor((t-20.32)/.055)+1));
+  group(a,'',()=>{
+    mast('04  /  THE COLLECTION');
+    mid(192,n+' composable '+(n===1?'skill.':'skills.'),72);
+    mid(605,'One portable format.',43,dim);
+  });
+  // A fanned deck counts only real catalog entries. Its top sheet becomes the end mark.
+  for(let i=0;i<count;i++){
+    const q=i-8, fly=i===0?1:out(t,20.3+i*.055,20.54+i*.055);
+    const close=e(t,T.end+.009*i,22.66+.009*i);
+    const x=mix(640+q*59,640,close),y=mix(362+q*q*.91+(1-fly)*31,140,close);
+    const fill=i===16||i===0?lime:(i%2===0?'#d8e6af':'#adc476');
+    if(fly>0)group(fly*(i===16?1:1-e(t,22.42,22.66)),'',()=>{
+      at(x,y,()=>{
+        file(0,0,1,0,fill,ink,i===16);
+        if(i===0)group(1-e(t,20.30,20.43),'',()=>file(0,0,1));
+        if(i!==16){
+          cuts(-42,-50,.66,ink);
+          path('M-55 18h27M-55 31h18M-55 44h23',ink,3.4);
+        }
+      },mix(1.09,.65,close),mix(q*2.6,0,close));
+    });
+  }
+}
+function endCard(t){
+  const a=e(t,22.78,T.hold);
+  group(a,tr(0,(1-a)*22),()=>{
+    text(640,313,repo,85,lime,'middle',800);
+    mid(390,'Battle-tested skills from a 24/7 multi-model fleet',37);
+    prompt(163,451,954,94,36);
+    code(640,626,'github.com/'+repo,29,dim,'middle');
+  });
+}
+window.render=function(t){
+  draw=[]; field();
+  if(t<4.86)opening(t);
+  if(t<13.55)actors(t,(1-.65*e(t,4.3,4.85)+.65*e(t,7.46,8.18))*(1-e(t,13.15,13.4)));
+  if(t>=4.3 && t<13.53)insight(t);
+  if(t>=7.8 && t<13.55)selection(t);
+  if(t>=13.21 && t<20.3)teaching(t);
+  if(t>=T.montage)montage(t);
+  if(t>=22.52)endCard(t);
+  document.getElementById('stage').innerHTML=draw.join('');
+};
+window.DURATION=()=>T.total;
+render(Number(new URLSearchParams(location.search).get('t')||0));
+</script></body></html>
