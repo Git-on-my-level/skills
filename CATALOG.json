@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "https://github.com/Git-on-my-level/skills",
-  "skill_count": 17,
+  "skill_count": 18,
   "categories": [
     {
       "id": "partner",
@@ -38,7 +38,7 @@
         "interactive"
       ],
       "related_skills": [],
-      "lines": 116
+      "lines": 140
     },
     {
       "name": "codebase-audit",
@@ -196,6 +196,27 @@
         "compound-ecosystem"
       ],
       "lines": 117
+    },
+    {
+      "name": "model-trace-tuning",
+      "category": "agent-ops",
+      "path": "skills/agent-ops/model-trace-tuning/SKILL.md",
+      "description": "Per-model trace audit & prompt tuning on new model/drift",
+      "tags": [
+        "model-tuning",
+        "traces",
+        "prompts",
+        "hooks",
+        "audit",
+        "evaluation"
+      ],
+      "related_skills": [
+        "pragmatic-partner-neon",
+        "fix-class-sweep",
+        "minimal-skill-authoring",
+        "self-improving-loops"
+      ],
+      "lines": 112
     },
     {
       "name": "quota-burn",

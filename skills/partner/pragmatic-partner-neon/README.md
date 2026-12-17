@@ -18,7 +18,7 @@ npx skills add Git-on-my-level/skills --skill pragmatic-partner-neon
 
 In this illustrative example, no clients need the legacy layer. The fix can ship behind a kill-switch, and the four-minute local check fits inside the twenty-minute plan.
 
-| What changes | Before | After with Neon v1.1.0 |
+| What changes | Before | After with Neon v1.4.0 |
 | --- | --- | --- |
 | Time to ship | 3 weeks across 4 phases | **20 minutes** for one reversible change |
 | Pull requests | 4 PRs | **1 PR** with write order preserved and rollback ready |
