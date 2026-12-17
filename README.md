@@ -71,6 +71,7 @@ _Autonomous improvement loops, delegation compounding, quota leverage, and skill
 | --- | --- | --- |
 | [`compound-ecosystem`](skills/agent-ops/compound-ecosystem/SKILL.md) | Delegate by model strength and turn agent misses into rules | — |
 | [`minimal-skill-authoring`](skills/agent-ops/minimal-skill-authoring/SKILL.md) | Author lean, portable agent skills: critical, reusable only | — |
+| [`model-trace-tuning`](skills/agent-ops/model-trace-tuning/SKILL.md) | Per-model trace audit & prompt tuning on new model/drift | — |
 | [`quota-burn`](skills/agent-ops/quota-burn/SKILL.md) | Spend expiring model quota on zero-risk read-only work | — |
 | [`self-improving-loops`](skills/agent-ops/self-improving-loops/SKILL.md) | Cron or standing job meant to improve: loop standard | [Git-on-my-level/self-improving-agent-ecosystem](https://github.com/Git-on-my-level/self-improving-agent-ecosystem) |
 | [`skill-audit`](skills/agent-ops/skill-audit/SKILL.md) | Audit a skill catalog: spine, routers, JIT leaves | — |
